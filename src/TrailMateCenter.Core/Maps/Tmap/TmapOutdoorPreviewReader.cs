@@ -11,6 +11,13 @@ public sealed record TmapOutdoorPreview(GeoBounds Bounds, long FileBytes, ulong 
 /// <summary>Bounded desktop preview of actual outdoor-v2 vectors. Not a routing engine.</summary>
 public static partial class TmapOutdoorPreviewReader
 {
+    /// <summary>Check every outdoor data page using bounded page storage.</summary>
+    public static ulong ValidateAllPages(string path, CancellationToken token = default)
+    {
+        using var source = new PagedSource(path, long.MaxValue, token);
+        return source.ValidateAllPages();
+    }
+
     public static TmapOutdoorPreview Read(string path, CancellationToken token = default,
         long maximumReadBytes = 64 * 1024 * 1024)
     {
@@ -129,8 +136,9 @@ public static partial class TmapOutdoorPreviewReader
             try
             {
                 var h = Physical(0, 256);
+                var unified = TmapFormat.U64(h, 24) is 8 or 24;
                 if (!h.AsSpan(0, 8).SequenceEqual(TmapFormat.Magic) || TmapFormat.U16(h, 8) != 2 || TmapFormat.U16(h, 10) != 0 ||
-                    TmapFormat.U32(h, 12) != 256 || TmapFormat.U32(h, 16) != 0x01020304 || TmapFormat.U64(h, 24) != 0 ||
+                    TmapFormat.U32(h, 12) != 256 || TmapFormat.U32(h, 16) != 0x01020304 || (!unified && TmapFormat.U64(h, 24) != 0) ||
                     TmapFormat.U64(h, 32) != (ulong)_file.Length || TmapFormat.U32(h, 52) != 64)
                     throw new InvalidDataException("Not a supported outdoor navigation TMAP.");
                 var crc = TmapFormat.U32(h, 160); TmapFormat.Put32(h, 160, 0);
@@ -138,7 +146,7 @@ public static partial class TmapOutdoorPreviewReader
                 _pageSize = checked((int)TmapFormat.U32(h, 20));
                 if (_pageSize is not (1024 or 2048 or 4096)) throw new InvalidDataException("Unsupported map page size.");
                 var count = TmapFormat.U32(h, 48);
-                if (count is < 1 or > 64) throw new InvalidDataException("Invalid map section count.");
+                if (count < 1 || count > (unified ? 128 : 64)) throw new InvalidDataException("Invalid map section count.");
                 var table = Physical(TmapFormat.U64(h, 40), checked((int)count * 64));
                 if (TmapFormat.Crc32C(table) != TmapFormat.U32(h, 164)) throw new InvalidDataException("Map directory checksum failed.");
                 for (var i = 0; i < count; i++)
@@ -146,6 +154,7 @@ public static partial class TmapOutdoorPreviewReader
                     var row = table.AsSpan(i * 64, 64);
                     var offset = TmapFormat.U64(row, 16); var bytes = TmapFormat.U64(row, 24); var logical = TmapFormat.U64(row, 48);
                     var type = TmapFormat.U32(row, 0);
+                    if (unified && type < 1000) continue;
                     if (TmapFormat.U16(row, 4) != 1 || TmapFormat.U16(row, 6) != 2 || TmapFormat.U32(row, 8) != type ||
                         TmapFormat.U32(row, 12) != 0 || TmapFormat.U64(row, 40) != 0 || TmapFormat.U64(row, 56) != 0 ||
                         offset > (ulong)_file.Length || bytes > (ulong)_file.Length - offset ||
@@ -165,6 +174,29 @@ public static partial class TmapOutdoorPreviewReader
         public bool Has(uint type) => _sections.ContainsKey(type);
         public ulong Count(uint type) => _sections.TryGetValue(type, out var value) ? value.Count : 0;
         public ulong Length(uint type) => _sections.TryGetValue(type, out var value) ? value.LogicalBytes : 0;
+        public ulong ValidateAllPages()
+        {
+            ulong pages = 0;
+            foreach (var (type, section) in _sections)
+            {
+                var count = section.PhysicalBytes / (uint)_pageSize;
+                var capacity = (uint)(_pageSize - 32);
+                if (count != (section.LogicalBytes + capacity - 1) / capacity)
+                    throw new InvalidDataException("Outdoor section page count does not match its logical length.");
+                for (ulong ordinal = 0; ordinal < count; ordinal++)
+                {
+                    var page = Physical(section.Offset + ordinal * (uint)_pageSize, _pageSize);
+                    var crc = TmapFormat.U32(page, 16); TmapFormat.Put32(page, 16, 0);
+                    var used = Math.Min((ulong)capacity, section.LogicalBytes - ordinal * capacity);
+                    if (!page.AsSpan(0, 4).SequenceEqual("TPG2"u8) || TmapFormat.U32(page, 4) != type ||
+                        TmapFormat.U32(page, 8) != ordinal || TmapFormat.U32(page, 12) != used ||
+                        TmapFormat.U32(page, 20) != 0 || TmapFormat.U64(page, 24) != 0 || TmapFormat.Crc32C(page) != crc)
+                        throw new InvalidDataException("Outdoor data-page checksum, length or identity failed.");
+                    pages++;
+                }
+            }
+            return pages;
+        }
         private byte[] Physical(ulong at, int bytes)
         {
             _token.ThrowIfCancellationRequested();

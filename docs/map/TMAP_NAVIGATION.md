@@ -1,12 +1,12 @@
 # Navigation package production and real-map resource evidence
 
-The `navigation` command uses the independent TMAP SDK producer through Core's
-`TmapNavigationExportService`. It accepts a local PBF and produces a TMAP outdoor
-v2 draft graph artifact. The existing desktop/raster v1 export remains separate;
-the new navigation file is not yet a raster/POI preview package for Center's v1
-reader. GUI export and a separate outdoor-vector preview are now integrated;
-see [desktop workflow](TMAP_NAVIGATION_GUI.md). Optional OutdoorDocumentPath now
-composes SDK DEM, vector contours and administrative data with the navigation graph.
+Use [TMAP production and SD layout](TMAP_UNIFIED.md) for normal map creation.
+Each selected style's file contains its raster data, POIs and selected outdoor
+capabilities. The desktop workflow and `TmapTool map` use the same Core services.
+The lower-level `navigation` command builds graph/terrain data through the SDK
+producer for integration and resource testing. The records below retain exact
+historical inputs and command paths; they are evidence, not the current SD
+installation instructions. See [desktop workflow](TMAP_NAVIGATION_GUI.md).
 
 ```sh
 dotnet run --project tools/TmapTool -c Release -- navigation tools/TmapTool/examples/navigation.json
@@ -269,7 +269,7 @@ names and annotations. Its production record stores the extract hash and plan.
 This overview source is generalized and has an older snapshot than the original
 PBF used for the detailed London map; the two dates must not be presented as one.
 The global archive is range-read rather than downloaded in full. No routing or
-numeric terrain capability is inferred from this v1 overview package.
+numeric terrain capability was inferred from this recorded raster-only output.
 
 The regional producer also rejects contour candidates outside a cell's height
 range before applying the SDK's marching-squares/stitching semantics. Twenty-four
@@ -339,8 +339,9 @@ China and Great Britain overview vectors are 2026-06-08; Kunming PBF is
 fully validated, and obsolete world/China checksum sidecars were corrected after
 preserving their originals. Five London relations whose closed members have no
 outer polygon area, and the conditional-road exclusions, are recorded explicitly.
-The runtime reader replacement in Trail Mate remains a v1
-integration; device navigation/profile/contour UI wiring is separate work.
+The Trail Mate working tree uses the independent SDK dependency. Matching
+container support and device navigation/profile/contour UI wiring still require
+target-build verification; these producer records do not establish it.
 
 London imagery is an additional Center raster export using
 `artifacts/map-maintenance-20261015/london-imagery-plan.json`: the same extraction

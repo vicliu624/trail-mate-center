@@ -1,11 +1,12 @@
 # Trail Mate Center
 
 最新版下载：[Releases](https://github.com/vicliu624/trail-mate-center/releases)。
-发行包包含桌面程序，以及 `tools/tmap` 下的地图制作 CLI、区域准备脚本和使用说明。
-Windows 使用 `TmapTool.exe`，Linux/macOS 使用 `TmapTool`。区域生产需安装 Python 3.13，
-执行 `python -m pip install -r tools/tmap/requirements-region.txt`，并按指南配置独立的
-[TMAP v0.1.1 制作工具](https://github.com/vicliu624/tmap/releases/tag/v0.1.1)。
-Python 与 SDK 工具不内置；预览已经制作好的户外地图不需要这些生产依赖。
+Release packages include the desktop app, map CLI and guides under `tools/tmap`,
+and authenticated [TMAP SDK 0.3.0 tools](https://github.com/vicliu624/tmap/releases/tag/v0.3.0)
+under `share/tmap/tools`. Windows uses `TmapTool.exe`; Linux/macOS use `TmapTool`.
+Regional production requires Python 3.13 and
+`python -m pip install -r tools/tmap/requirements-region.txt`.
+Python is not bundled. Finished-map preview does not require the producer tools.
 
 > 面向 Trail Mate / Meshtastic 野外节点的桌面控制中心
 
@@ -13,7 +14,7 @@ Python 与 SDK 工具不内置；预览已经制作好的户外地图不需要�
 
 离线地图：参见 [TMAP 单文件制作、文件结构与查询算法](docs/map/TMAP_IMPLEMENTATION.md)，支持桌面制作入口及 `tools/TmapTool` 命令行。
 
-导航地图：新增 `TmapTool navigation`，通过独立 TMAP SDK 从本地 PBF 制作 v2 导航路网；真实成品的容量与读取量测试见 [导航制作与真实资源证据](docs/map/TMAP_NAVIGATION.md)。现有桌面 v1 底图导出与该导航包分开。
+地图制作：Center 按 `maps/tmap/osm`、`terrain`、`satellite` 直接生成 SD 目录结构。每种底图各一个 TMAP 文件，其内部包含该底图的瓦片及 POI、导航、数字高程；名称按各样式实际缩放范围生成，例如 `osm/london-osm-z13-17.tmap` 与 `terrain/london-terrain-z16.tmap`。字体写入 `trailmate/packs/fonts`，无需手工归并目录。参见 [地图制作与 SD 结构](docs/map/TMAP_UNIFIED.md)。导航是可选能力；世界、中国、大不列颠概览包不加入路网，昆明和伦敦包含路网。真实资源测试见 [导航制作与真实资源证据](docs/map/TMAP_NAVIGATION.md)。
 桌面地图制作窗口现已加入“制作导航与等高线地图”：选择本地路网及 HGT、检查缺项、后台制作、取消重试，并预览成品中的路网与等高线。使用方法见 [桌面导航地图工作流](docs/map/TMAP_NAVIGATION_GUI.md)。
 
 ---

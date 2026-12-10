@@ -100,8 +100,16 @@ public sealed class TmapNavigationExportTests
             Assert.False(Directory.Exists(output));
             Assert.Empty(Directory.EnumerateDirectories(root, ".navigation-*"));
             Directory.CreateDirectory(output); await File.WriteAllTextAsync(Path.Combine(output, "keep.txt"), "keep");
-            await Assert.ThrowsAsync<IOException>(() => new TmapNavigationExportService().ExportAsync(plan));
+            // An existing SD root is allowed. It must reach the missing interpreter,
+            // preserve existing files and never publish a partial navigation map.
+            await Assert.ThrowsAnyAsync<Exception>(() => new TmapNavigationExportService().ExportAsync(plan));
             Assert.Equal("keep", await File.ReadAllTextAsync(Path.Combine(output, "keep.txt")));
+            Assert.False(File.Exists(TmapLayout.NavigationPath(output, "source")));
+            var destination = TmapLayout.NavigationPath(output, "source");
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            await File.WriteAllTextAsync(destination, "existing map");
+            await Assert.ThrowsAsync<IOException>(() => new TmapNavigationExportService().ExportAsync(plan));
+            Assert.Equal("existing map", await File.ReadAllTextAsync(destination));
         }
         finally { Directory.Delete(root, recursive: true); }
     }

@@ -1,8 +1,9 @@
 # Desktop navigation and contour workflow
 
 Open the existing map-pack builder, then choose **制作导航与等高线地图 / Build
-navigation and contour map**. This opens a separate outdoor workflow, preserving
-the existing raster export settings. Both Chinese and English resources are
+navigation and contour map**. This uses the existing raster export settings to
+produce a TMAP file per selected style, each containing its outdoor data.
+Both Chinese and English resources are
 provided. An existing outdoor TMAP can also be opened for preview without Python
 or a producer setup.
 
@@ -14,9 +15,16 @@ or a producer setup.
    the main map selection and is editable. Tile-name coverage checks prevent
    launching an out-of-tile crop and expand the correction controls. HGT import
    and contour extraction run on the host, not the MCU.
-3. Choose output parent and a folder name. Existing output is never overwritten.
+3. Choose an SD output root and a map name. Existing map names are never overwritten.
    The destination is shown before creation. The build button is disabled with
    a specific missing-input message until the required configuration is ready.
+
+The complete maps are written under `maps/tmap/osm`, `maps/tmap/terrain` and
+`maps/tmap/satellite`, with external font
+dependencies under `trailmate/packs/fonts`. Open-folder shows the SD root so the
+two installation folders can be copied together. Reports remain on the host.
+See [unified production and version compatibility](TMAP_UNIFIED.md). Standalone
+navigation-only production uses `maps/navigation/<name>-navigation.tmap`.
 
 Advanced settings contain SDK tools/Python selection, page size and landmark
 count. The tools folder is detected from TMAP_TOOLS_DIRECTORY, an app-local
@@ -35,7 +43,7 @@ folder actions. Change the name to produce another copy.
 
 ## Finished map preview
 
-The preview reads the actual outdoor-v2 `.tmap`, including header/directory and
+The preview reads the actual `.tmap`, including header/directory and
 visited-page CRC32C checks. Roads are teal, contour vectors brown. Use the wheel
 to zoom, drag to pan, double-click/Fit map to reset, and layer checkboxes to
 compare content. No synthetic basemap is drawn. The preparation panel's earlier
@@ -46,7 +54,8 @@ bounded retained points and sampled road/contour counts. Large-map sampling is
 disclosed in the preview; it never modifies the file. It is a content preview,
 not a second navigation engine or a simulation of live access rules. Corrupt,
 unsupported, cancelled or over-budget previews do not invalidate an already
-published output. The legacy v1 main-map provider remains separate.
+published output. Main-map raster display and the bounded outdoor preview read
+their respective sections of the same produced files.
 
 ## Data and coverage boundaries
 
@@ -57,7 +66,7 @@ supplied elevation retain unknown heights. Prepared outdoor documents and
 advanced producer composition remain available through Core/CLI. The HGT job
 keeps original source size/hash/reference and generated terrain.json provenance
 in manifest.json. It closes the generated source handle before publishing on
-Windows. Devices still need the independent outdoor-v2 reader; generating this
+Windows. Devices need the matching independent SDK integration; generating this
 file does not update the Trail Mate firmware.
 
 ## Validation

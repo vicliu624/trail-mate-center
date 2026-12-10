@@ -22,12 +22,26 @@ public sealed class TmapReader : IDisposable
     private readonly Queue<(uint, ulong)> _fifo = new();
     public long PageReads { get; private set; }
     public ulong PoiCount => Section(20).Count;
+    public long TileCount => _sections.Values.Where(s => s.Type == 10).Sum(s => checked((long)s.Count));
+    public long StoredRasterBytes => _sections.Values.Where(s => s.Type == 11).Sum(s => checked((long)s.Length));
     public uint ZoomMask { get; }
     public byte[] PackageId { get; }
     public uint Capabilities { get; }
+    public TmapRasterStorage RasterStorage { get; }
     public ulong Revision { get; }
     public double CoverageArea { get; }
     public bool HasRasterLayer(int layer) => _sections.Values.Any(s => s.Type == 10 && s.Owner == layer);
+    public uint RasterZoomMask(int layer)
+    {
+        var section = Section(2);
+        if (section.Length % 96 != 0 || section.Length > 96 * 64) throw new InvalidDataException("Invalid raster descriptors.");
+        for (ulong at = 0; at < section.Length; at += 96)
+        {
+            var descriptor = Read(section.Offset + at, 96);
+            if (TmapFormat.U32(descriptor, 0) == layer) return TmapFormat.U32(descriptor, 8);
+        }
+        return 0;
+    }
     public bool HasAnnotations => Section(40).Count != 0;
     public bool HasFastLabels => _sections.ContainsKey(43) && _sections.ContainsKey(44);
     public bool HasAdministrativeAreas => _sections.ContainsKey(50) && _sections.ContainsKey(51);
@@ -109,13 +123,18 @@ public sealed class TmapReader : IDisposable
         try
         {
             var h = Read(0, 256);
-            if (!h.AsSpan(0, 8).SequenceEqual(TmapFormat.Magic) || TmapFormat.U16(h, 8) != 1 || TmapFormat.U32(h, 12) != 256 ||
+            var flags = TmapFormat.U64(h, 24);
+            var unified = TmapFormat.U16(h, 8) == 2 && TmapFormat.U16(h, 10) == 0 && (flags & 8) != 0;
+            if (!h.AsSpan(0, 8).SequenceEqual(TmapFormat.Magic) || (!unified && TmapFormat.U16(h, 8) != 1) || TmapFormat.U32(h, 12) != 256 ||
                 TmapFormat.U32(h, 16) != 0x01020304 || TmapFormat.U32(h, 20) != 4096 || TmapFormat.U64(h, 32) != (ulong)_stream.Length)
                 throw new InvalidDataException("Unsupported or incomplete TMAP header.");
             CheckCrc(h, 160); var count = TmapFormat.U32(h, 48);
             if (count is 0 or > 256 || TmapFormat.U32(h, 52) != 64 || TmapFormat.U64(h, 40) != 4096 || TmapFormat.U32(h, 172) != TmapFormat.NormalizationProfile)
                 throw new InvalidDataException("Unsupported TMAP profile.");
-            if ((TmapFormat.U64(h, 24) & ~7UL) != 0) throw new InvalidDataException("Unsupported required capability.");
+            if ((flags & ~(unified ? 24UL : 23UL)) != 0) throw new NotSupportedException("Unsupported required capability.");
+            RasterStorage = (flags & 16) != 0 ? TmapRasterStorage.Lz4 : TmapRasterStorage.Raw;
+            if (TmapFormat.U32(h, 180) != (uint)RasterStorage || RasterStorage == TmapRasterStorage.Lz4 && h.AsSpan(184, 16).ContainsAnyExcept((byte)0) == false)
+                throw new InvalidDataException("Invalid file-wide raster storage declaration.");
             var d = Read(4096, checked((int)count * 64));
             if (TmapFormat.Crc32C(d) != TmapFormat.U32(h, 164)) throw new InvalidDataException("TMAP directory CRC mismatch.");
             ulong previousEnd = (ulong)((4096 + d.Length + 4095) / 4096 * 4096);
@@ -124,6 +143,8 @@ public sealed class TmapReader : IDisposable
                 var b = d.AsSpan(i * 64, 64); var offset = TmapFormat.U64(b, 16); var length = TmapFormat.U64(b, 24);
                 if (TmapFormat.U16(b, 4) != 1 || offset % 4096 != 0 || offset < previousEnd || offset > (ulong)_stream.Length || length > (ulong)_stream.Length - offset)
                     throw new InvalidDataException("Invalid section bounds or schema.");
+                previousEnd = offset + length;
+                if (unified && TmapFormat.U32(b, 0) >= 1000) continue;
                 var section = new TmapReadSection(TmapFormat.U32(b, 0), TmapFormat.U32(b, 8), TmapFormat.U32(b, 12), offset, length,
                     TmapFormat.U64(b, 32), TmapFormat.U64(b, 40), (TmapFormat.U16(b, 6) & 2) != 0);
                 if (section.Paged && length % 4096 != 0 || section.Root != 0 && (section.Root % 4096 != 0 || section.Root >= length))
@@ -131,7 +152,7 @@ public sealed class TmapReader : IDisposable
                 if (!_sections.TryAdd(section.Id, section)) throw new InvalidDataException("Duplicate section ID.");
                 previousEnd = offset + length;
             }
-            ZoomMask = TmapFormat.U32(h, 136); PackageId = h.AsSpan(56, 16).ToArray(); Capabilities = TmapFormat.U32(h, 140);
+            ZoomMask = TmapFormat.U32(h, 136); PackageId = h.AsSpan(56, 16).ToArray(); Capabilities = TmapFormat.U32(h, unified ? 176 : 140);
             Revision = TmapFormat.U64(h, 104);
             CoverageArea = (TmapFormat.I32(h, 128) / 1e7 - TmapFormat.I32(h, 120) / 1e7) *
                 (TmapFormat.I32(h, 132) / 1e7 - TmapFormat.I32(h, 124) / 1e7);
@@ -217,12 +238,11 @@ public sealed class TmapReader : IDisposable
         var index = _sections.Values.SingleOrDefault(s => s.Type == 10 && s.Owner == layer); if (index is null) return null;
         var entry = Find(index.Id, TmapKeyKind.Number, TmapFormat.OrderedKey(TmapFormat.TileKey(z, x, y))); if (entry is null) return null;
         var data = _sections.Values.Single(s => s.Type == 11 && s.Owner == layer);
-        var offset = TmapFormat.U64(entry, 0); var length = TmapFormat.U32(entry, 8); var codec = TmapFormat.U16(entry, 16);
-        if (length != (codec == 1 ? 131072 : codec == 2 ? 262144 : 0) || length == 0 || offset > data.Length || length > data.Length - offset)
+        var offset = TmapFormat.U64(entry, 0); var info = TmapRasterEncoding.Describe(entry, RasterStorage);
+        if (offset > data.Length || (ulong)info.Stored > data.Length - offset)
             throw new InvalidDataException("Invalid tile payload.");
-        var pixels = Read(data.Offset + offset, (int)length);
-        if (TmapFormat.Crc32C(pixels) != TmapFormat.U32(entry, 20)) throw new InvalidDataException("Tile CRC mismatch.");
-        return new(layer, z, x, y, codec, pixels);
+        var pixels = TmapRasterEncoding.Decode(entry, Read(data.Offset + offset, info.Stored), RasterStorage);
+        return new(layer, z, x, y, info.PixelCodec, pixels);
     }
     private byte[] Row(uint section, ulong row, int size)
     {
@@ -409,9 +429,9 @@ public sealed class TmapReader : IDisposable
             foreach (var entry in Entries(index, TmapKeyKind.Number, new byte[8]))
             {
                 token.ThrowIfCancellationRequested(); var data = _sections.Values.Single(s => s.Type == 11 && s.Owner == index.Owner);
-                var offset = TmapFormat.U64(entry.Value, 0); var length = TmapFormat.U32(entry.Value, 8);
-                if (length is not (131072 or 262144) || offset > data.Length || length > data.Length - offset) throw new InvalidDataException("Invalid tile span.");
-                if (TmapFormat.Crc32C(Read(data.Offset + offset, (int)length)) != TmapFormat.U32(entry.Value, 20)) throw new InvalidDataException("Invalid tile CRC.");
+                var offset = TmapFormat.U64(entry.Value, 0); var info = TmapRasterEncoding.Describe(entry.Value, RasterStorage);
+                if (offset > data.Length || (ulong)info.Stored > data.Length - offset) throw new InvalidDataException("Invalid tile span.");
+                _ = TmapRasterEncoding.Decode(entry.Value, Read(data.Offset + offset, info.Stored), RasterStorage);
             }
     }
     public void Dispose() => _stream.Dispose();

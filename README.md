@@ -4,9 +4,17 @@
 
 [English](README.md) | [Chinese](README_CN.md)
 
-Navigation production: `TmapTool navigation` uses the independent TMAP SDK to
-build a v2 graph from local PBF. See [real-package resource evidence](docs/map/TMAP_NAVIGATION.md).
-Existing desktop v1 raster export remains separate.
+Center produces TMAP maps. `TmapTool map` combines
+each selected style's pixels, POIs, navigation and numeric elevation in one map
+per style, written directly to `SD-root/maps/tmap/osm`, `terrain` and `satellite`.
+For example, `osm/london-osm-z13-17.tmap` and `terrain/london-terrain-z16.tmap` both contain
+their own display data and the city's outdoor data. Generated font dependencies
+go to `SD-root/trailmate/packs/fonts`; production reports and intermediate files
+stay outside the SD tree. See [unified-map production](docs/map/TMAP_UNIFIED.md).
+Filenames use each style's actual zoom coverage; a single-level export uses
+`z16`, while a range uses a suffix such as `z13-17`.
+Navigation is optional: overview maps can contain display data and a DEM pyramid
+without a walkable graph. See [resource evidence](docs/map/TMAP_NAVIGATION.md).
 The map builder now opens an outdoor navigation workflow with local source
 pickers, HGT-to-contour production, preflight checks, cancel/retry and a finished
 vector-map preview. See [desktop guide](docs/map/TMAP_NAVIGATION_GUI.md).
@@ -15,12 +23,16 @@ coordinates, with distance/height axes, ascent/descent, coverage and cancellatio
 
 Release archives include the desktop app and the map production CLI under
 `tools/tmap` (`TmapTool.exe` on Windows, `TmapTool` on Linux/macOS), its regional
-preparation scripts and usage guides. Regional production requires Python 3.13,
-`python -m pip install -r tools/tmap/requirements-region.txt`, and the independent
-[TMAP v0.1.1 producer tools](https://github.com/vicliu624/tmap/releases/tag/v0.1.1).
-Configure their paths as described in the guides. Python and SDK tools are not
-bundled; finished-map preview does not require them. Download the latest alpha
+preparation scripts and usage guides. Matching, checksum-verified
+[TMAP SDK 0.3.0 tools](https://github.com/vicliu624/tmap/releases/tag/v0.3.0)
+are included under `share/tmap/tools`. Regional production still requires Python
+3.13 and `python -m pip install -r tools/tmap/requirements-region.txt`.
+Python is not bundled; finished-map preview does not require it. Download the latest alpha
 from [Releases](https://github.com/vicliu624/trail-mate-center/releases).
+The SDK tool directory must contain `compose_map.py` and `stream_sections.py`.
+
+Map production supports file-wide raw pixels or lossless LZ4, and existing maps
+can be converted without re-rendering. See [storage modes](docs/map/TMAP_STORAGE.md).
 
 ---
 

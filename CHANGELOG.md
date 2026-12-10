@@ -6,6 +6,25 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 ## [Unreleased]
 
+## [0.1.0-alpha] - 2026-12-10
+
+### Added
+
+- File-wide Raw or lossless LZ4 map storage, exposed in the map builder and production plans. Unique raster payloads are compressed directly during staging, including incompressible tiles; there is no per-tile raw fallback. Existing raw maps remain readable.
+- `TmapTool repack input.tmap output.tmap Raw|Lz4` converts verified maps without re-rendering sources, retaining search, annotations, shared payloads and font references. Corruption, cancellation and output-budget failures do not publish partial files.
+- Desktop release packages include the matching, SHA-256-verified TMAP 0.3.0 SDK source/tools under `share/tmap`, plus the map CLI and storage guide. The navigation builder can discover this existing installation layout automatically. Linux ARM64 packages are available alongside Windows/Linux/macOS x64.
+
+- Unified native TMAP 2.0 production: each selected raster style shares its regional file with search, POIs, graph, numeric elevation and vector contours. Shared SD output roots publish files directly under `maps/tmap/osm`, `terrain` and `satellite`, with content-addressed fonts in their installation directory.
+- Overview DEM-pyramid production with automatic Terrarium tile acquisition, validated cache entries, source hashes, explicit sample/download/disk budgets and memory-mapped processing. Display zoom selects a decimated grid; analysis uses the finest available DEM.
+- Full outdoor-page validation in the CLI verifier, including pages omitted by sampled previews; regression coverage for corruption outside the preview, atomic publication, stale replacement identities and terrain shading.
+
+### Changed
+
+- Generated raster filenames include each style's actual zoom range, such as `london-osm-z13-17.tmap` and `london-terrain-z16.tmap`. Earlier Center filenames can be upgraded from stored descriptors without rewriting data or overwriting another map.
+- Raster export now produces the native v2 display extension in per-style SD subdirectories. Internal combined production data is separated by the exporter, retaining outdoor sections in every city/style file. Production reports, previews and working databases are kept outside the final SD output tree.
+- Terrain shading reuses a bounded height halo and pooled host storage instead of repeatedly sampling the same elevations for every gradient.
+- Compressed maps require TMAP SDK 0.3.0 and a compatible consumer; SDK 0.2.0 still reads the existing raw maps. Older firmware does not acquire compressed-map support by copying a new map onto its card.
+
 ## [0.0.6-alpha] - 2026-10-15
 
 ### Added
@@ -91,7 +110,8 @@ The format is based on Keep a Changelog, and this project follows Semantic Versi
 
 - Initial alpha release.
 
-[Unreleased]: https://github.com/vicliu624/trail-mate-center/compare/v0.0.6-alpha...HEAD
+[Unreleased]: https://github.com/vicliu624/trail-mate-center/compare/v0.1.0-alpha...HEAD
+[0.1.0-alpha]: https://github.com/vicliu624/trail-mate-center/compare/v0.0.6-alpha...v0.1.0-alpha
 [0.0.6-alpha]: https://github.com/vicliu624/trail-mate-center/compare/v0.0.5-alpha...v0.0.6-alpha
 [0.0.5-alpha]: https://github.com/vicliu624/trail-mate-center/compare/v0.0.4-alpha...v0.0.5-alpha
 [0.0.4-alpha]: https://github.com/vicliu624/trail-mate-center/compare/v0.0.3-alpha...v0.0.4-alpha

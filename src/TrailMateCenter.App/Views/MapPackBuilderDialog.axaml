@@ -64,9 +64,14 @@
         <StackPanel Spacing="10">
           <Border BorderBrush="{DynamicResource PanelBorderStrong}" BorderThickness="1" CornerRadius="6" Padding="10">
             <StackPanel Spacing="6">
-              <CheckBox Content="{DynamicResource Ui.MapPack.TmapOutput}" IsChecked="{Binding ExportTmap}"/>
+              <TextBlock Text="{DynamicResource Ui.MapPack.TmapOutput}" FontWeight="SemiBold"/>
               <StackPanel IsVisible="{Binding ExportTmap}" Spacing="6">
                 <TextBlock Text="{DynamicResource Ui.MapPack.TmapHint}" TextWrapping="Wrap" Classes="dialogHint"/>
+                <TextBlock Text="{DynamicResource Ui.MapPack.RasterStorage}"/>
+                <ComboBox SelectedIndex="{Binding TmapRasterStorageIndex}">
+                  <ComboBoxItem Content="{DynamicResource Ui.MapPack.RasterStorage.Raw}"/>
+                  <ComboBoxItem Content="{DynamicResource Ui.MapPack.RasterStorage.Lz4}"/>
+                </ComboBox>
                 <ComboBox SelectedIndex="{Binding TmapTierIndex}">
                   <ComboBoxItem Content="{DynamicResource Ui.MapPack.TmapCustom}"/>
                   <ComboBoxItem Content="{DynamicResource Ui.MapPack.TmapWorld}"/>

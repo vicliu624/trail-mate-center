@@ -17,6 +17,8 @@ public sealed record TmapNavigationExportPlan
     public string ToolsDirectory { get; init; } = "";
     public string PythonExecutable { get; init; } = "python";
     public string OutputDirectory { get; init; } = "";
+    public string PackageName { get; init; } = "";
+    public int? DemLodMaximumZoom { get; init; }
     public int PageBytes { get; init; } = 4096;
     public int Landmarks { get; init; }
     public string TopologyEpoch { get; init; } = "";
@@ -52,6 +54,7 @@ public sealed class TmapNavigationExportService
             throw new ArgumentException("Invalid regional source or entity/reference budget.");
         if (plan.PageBytes is not (1024 or 2048 or 4096) || plan.Landmarks is < 0 or > 8)
             throw new ArgumentException("Invalid page capacity or landmark count.");
+        if (plan.DemLodMaximumZoom is < 0 or > 29) throw new ArgumentException("Invalid DEM display zoom.");
         if (plan.TravelMode is not ("foot" or "bicycle" or "both"))
             throw new ArgumentException("TravelMode must be foot, bicycle or both.");
         if (plan.RuntimeConditions && plan.ConditionAt is not null)
@@ -67,9 +70,11 @@ public sealed class TmapNavigationExportService
         if (regionInputs.Append(input).Distinct(StringComparer.OrdinalIgnoreCase).Count() != regionInputs.Length + 1)
             throw new ArgumentException("Regional source paths must be distinct.");
         var tools = Path.GetFullPath(plan.ToolsDirectory);
-        var output = Path.GetFullPath(plan.OutputDirectory);
-        if (Directory.Exists(output) || File.Exists(output))
-            throw new IOException("Output artifact directory already exists; choose a new destination.");
+        var packageName = string.IsNullOrWhiteSpace(plan.PackageName) ? Path.GetFileNameWithoutExtension(input).Replace(".osm", "", StringComparison.OrdinalIgnoreCase) : plan.PackageName;
+        var destination = TmapLayout.NavigationPath(plan.OutputDirectory, packageName);
+        if (File.Exists(destination) || Directory.Exists(destination))
+            throw new IOException("Navigation map already exists; choose another map name. Existing SD files are preserved.");
+        var output = TmapLayout.NewProductionDirectory("navigation");
         foreach (var name in new[] { "import_osm.py", "osm_pbf.py", "osm_conditions.py", "tmap_pack.py" })
             if (!File.Exists(Path.Combine(tools, name))) throw new FileNotFoundException($"Missing TMAP SDK producer {name}.");
         if (plan.RuntimeConditions)
@@ -147,6 +152,11 @@ public sealed class TmapNavigationExportService
                 ?? throw new InvalidDataException("Producer returned an empty graph document.");
             document["page_bytes"] = plan.PageBytes;
             document["graph"]!["landmarks"] = plan.Landmarks;
+            if (document["dem"] is not null && plan.DemLodMaximumZoom is not null)
+            {
+                if (plan.PageBytes != 4096) throw new ArgumentException("DEM LOD policy requires 4096-byte pages.");
+                document["dem_lod_maximum_zoom"] = plan.DemLodMaximumZoom;
+            }
             await File.WriteAllTextAsync(graphPath, document.ToJsonString(), token);
             var packagePath = Path.Combine(staging, "navigation.tmap");
             progress?.Report(new(TmapNavigationExportStage.Packing));
@@ -183,7 +193,7 @@ public sealed class TmapNavigationExportService
                 sdkToolsSha256 = toolHashes,
                 output = new
                 {
-                    file = "navigation.tmap",
+                    file = destination,
                     bytes = package.Length,
                     sha256 = Convert.ToHexString(await SHA256.HashDataAsync(package, token)).ToLowerInvariant()
                 },
@@ -207,8 +217,10 @@ public sealed class TmapNavigationExportService
             await package.DisposeAsync();
             if (hgtPath is not null && outdoor is not null) await outdoor.DisposeAsync();
             Directory.Move(staging, output);
+            await TmapSdPublisher.PublishAsync(Path.Combine(output, "navigation.tmap"), destination, token);
+            File.Delete(Path.Combine(output, "navigation.tmap"));
             progress?.Report(new(TmapNavigationExportStage.Completed));
-            return Path.Combine(output, "navigation.tmap");
+            return destination;
         }
         finally
         {
@@ -218,7 +230,7 @@ public sealed class TmapNavigationExportService
         }
     }
 
-    private static async Task RunAsync(string executable, string workingDirectory, string[] arguments, CancellationToken token)
+    internal static async Task RunAsync(string executable, string workingDirectory, string[] arguments, CancellationToken token)
     {
         var info = new ProcessStartInfo(executable)
         {

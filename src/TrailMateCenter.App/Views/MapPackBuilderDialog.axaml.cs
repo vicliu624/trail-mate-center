@@ -30,7 +30,8 @@ public partial class MapPackBuilderDialog : Window
     {
         if (ViewModel is not { } source || source.IsBusy) return;
         var vm = new NavigationMapBuilderViewModel(source.PbfPath, source.OutputDirectory,
-            new TrailMateCenter.Maps.GeoBounds(source.West, source.South, source.East, source.North));
+            new TrailMateCenter.Maps.GeoBounds(source.West, source.South, source.East, source.North))
+        { BasemapPlan = source.BuildPlan(), PackName = source.BuildPlan().Name };
         await new NavigationMapBuilderDialog(vm).ShowDialog(this);
     }
 

@@ -1,6 +1,9 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <x:String x:Key="App.Title">TrailMate Center</x:String>
+  <x:String x:Key="Ui.MapPack.RasterStorage">Map storage mode</x:String>
+  <x:String x:Key="Ui.MapPack.RasterStorage.Raw">Raw pixels</x:String>
+  <x:String x:Key="Ui.MapPack.RasterStorage.Lz4">Lossless compression (LZ4)</x:String>
   <x:String x:Key="Ui.NavigationMap.OpenBuilder">Build navigation and contour map…</x:String>
   <x:String x:Key="Ui.NavigationMap.Title">Build an outdoor navigation map</x:String>
   <x:String x:Key="Ui.NavigationMap.PreviewTitle">Preview finished map</x:String>
@@ -47,8 +50,9 @@
   <x:String x:Key="Ui.NavigationMap.North">North</x:String>
   <x:String x:Key="Ui.NavigationMap.DatumUnknown">Vertical reference: unknown</x:String>
   <x:String x:Key="Ui.NavigationMap.DatumEllipsoid">Ellipsoidal height</x:String>
-  <x:String x:Key="Ui.NavigationMap.Name">Map folder name</x:String>
-  <x:String x:Key="Ui.NavigationMap.Output">Output location</x:String>
+  <x:String x:Key="Ui.NavigationMap.Name">Map name</x:String>
+  <x:String x:Key="Ui.NavigationMap.UnifiedPages">A map containing native basemap tiles requires 4096-byte pages.</x:String>
+  <x:String x:Key="Ui.NavigationMap.Output">SD output root (copy its contents to the SD root)</x:String>
   <x:String x:Key="Ui.NavigationMap.Advanced">Advanced · environment and storage</x:String>
   <x:String x:Key="Ui.NavigationMap.EnvironmentHint">Tools are detected automatically when available. Otherwise choose the TMAP tools folder and a Python executable. Existing files are never overwritten.</x:String>
   <x:String x:Key="Ui.NavigationMap.Tools">TMAP tools folder</x:String>
@@ -58,7 +62,7 @@
   <x:String x:Key="Ui.NavigationMap.Coverage">Elevation crop</x:String>
   <x:String x:Key="Ui.NavigationMap.PreviewHint">Selection outline only, not a finished map preview. This crop does not clip the road source.</x:String>
   <x:String x:Key="Ui.NavigationMap.BeforeStart">Before you start</x:String>
-  <x:String x:Key="Ui.NavigationMap.Compatibility">Creates an outdoor navigation TMAP. Your device needs a compatible reader; legacy raster readers cannot open it.</x:String>
+  <x:String x:Key="Ui.NavigationMap.Compatibility">Creates a TMAP map with navigation and optional elevation and contours. Use compatible device software.</x:String>
   <x:String x:Key="Ui.NavigationMap.CapacityHint">File size differs from device RAM. Configure route and drawing capacities for your hardware; a few KiB does not imply full-feature support.</x:String>
   <x:String x:Key="Ui.NavigationMap.Create">Build map</x:String>
   <x:String x:Key="Ui.NavigationMap.Cancel">Cancel task</x:String>
@@ -66,9 +70,9 @@
   <x:String x:Key="Ui.NavigationMap.OpenFolder">Open output folder</x:String>
   <x:String x:Key="Ui.NavigationMap.ErrorDetails">Error details</x:String>
   <x:String x:Key="Ui.NavigationMap.Ready">Choose your data to begin.</x:String>
-  <x:String x:Key="Ui.NavigationMap.ChooseOutput">Choose an output location.</x:String>
+  <x:String x:Key="Ui.NavigationMap.ChooseOutput">Choose the same SD output root used for your basemaps.</x:String>
   <x:String x:Key="Ui.NavigationMap.NeedPbf">Choose an existing local OSM road file.</x:String>
-  <x:String x:Key="Ui.NavigationMap.NeedName">Enter a valid folder name without path separators.</x:String>
+  <x:String x:Key="Ui.NavigationMap.NeedName">Enter a valid map name without path separators.</x:String>
   <x:String x:Key="Ui.NavigationMap.NeedTools">Environment needs setup: choose the TMAP tools folder in Advanced.</x:String>
   <x:String x:Key="Ui.NavigationMap.NeedPython">Choose a Python executable in Advanced.</x:String>
   <x:String x:Key="Ui.NavigationMap.NeedHgt">Choose a local HGT elevation file or disable elevation.</x:String>
@@ -99,9 +103,9 @@
   <x:String x:Key="Ui.MapPack.TmapAdministrativePick">Choose dataset</x:String>
   <x:String x:Key="Ui.MapPack.TmapAdministrativeHint">The dataset lists boundary files and their levels. It adds country, region and local area names to search results. Sources and geometry are validated before map processing; missing levels are marked incomplete.</x:String>
   <x:String x:Key="Ui.MapPack.TmapAdministrativeMissing">No dataset selected: exported POIs will have no administrative location. Select a dataset to distinguish places with the same name.</x:String>
-  <x:String x:Key="Ui.MapPack.TmapOutput">Build TMAP offline maps (one file per basemap style)</x:String>
+  <x:String x:Key="Ui.MapPack.TmapOutput">TMAP offline maps</x:String>
   <x:String x:Key="Ui.MapPack.TmapSources">OSM uses a local raw .osm.pbf extract. Terrain uses Tilezen Terrarium elevation plus PBF land cover to render text-free hillshade. Satellite uses Esri World Imagery. Initial terrain/imagery acquisition needs Internet access; cached sources are reused. Copernicus is not integrated yet.</x:String>
-  <x:String x:Key="Ui.MapPack.TmapExportHint">Creates maps/tmap/osm, terrain and satellite under the output folder. POIs and search indexes live in the OSM package, which is also generated when only terrain or satellite is selected. Successful exports are registered for main-map preview. Copy maps/tmap and the generated trailmate/packs/fonts directories to the matching SD locations. Estimates exclude full indexes, fonts, download caches and staging space.</x:String>
+  <x:String x:Key="Ui.MapPack.TmapExportHint">Creates one TMAP file per selected style under maps/tmap/osm, terrain and satellite, with the actual zoom range in its name. Each file includes its POIs and search indexes; navigation exports also include the regional outdoor data. Copy the maps and trailmate folders to the SD root. Estimates exclude complete indexes, fonts, download caches and staging space.</x:String>
   <x:String x:Key="Ui.MapPack.TmapHint">Creates separate OSM, text-free terrain and satellite TMAP packages for desktop and device display. Full POIs, annotations and place search live in the OSM package. Elevation and imagery are fetched as needed and cached. Requires TMAP-capable firmware; road routing data is not included yet.</x:String>
   <x:String x:Key="Ui.MapPack.TmapCustom">Custom zoom range</x:String>
   <x:String x:Key="Ui.MapPack.TmapWorld">World: zoom 0–7</x:String>

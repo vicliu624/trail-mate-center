@@ -116,7 +116,8 @@ public sealed class TmapTests : IDisposable
         var result = await new TmapPackExporter().ExportAsync(p);
         using var reader = new TmapReader(result.FilePath);
         Assert.NotEmpty(reader.Search("测试水源")); Assert.Single(Directory.GetFiles(_root, "*.tmap", SearchOption.AllDirectories));
-        Assert.Equal(Path.Combine(_root, "maps", "tmap", "osm", "pbf-osm.tmap"), result.FilePath);
+        Assert.Equal(TmapLayout.StylePath(_root, "pbf", "osm", p.BaseLayers.MinimumZoom, p.BaseLayers.MaximumZoom), result.FilePath);
+        Assert.Equal(2, TmapFormat.U16(File.ReadAllBytes(result.FilePath), 8));
         Assert.Empty(Directory.GetDirectories(_root, ".tmap-*", SearchOption.TopDirectoryOnly));
         Assert.NotEqual(0U, reader.Capabilities & 4); Assert.Equal(0U, reader.Capabilities & 8);
     }

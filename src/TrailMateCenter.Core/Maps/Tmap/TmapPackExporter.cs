@@ -45,10 +45,17 @@ public sealed class TmapPackExporter
         if (options.Tier != TmapRegionTier.Custom && (l.MinimumZoom, l.MaximumZoom) != TmapOptions.Zooms(options.Tier))
             throw new ArgumentException("Zoom range does not match the world/country/administrative-region preset.");
         if (options.MaximumOutputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options.MaximumOutputBytes));
+        foreach (var layer in SelectedLayers(plan))
+        {
+            var style = layer.Layer switch { 2 => "terrain", 3 => "satellite", _ => "osm" };
+            var target = TmapLayout.StylePath(plan.OutputDirectory, options.FileName, style, layer.Minimum, layer.Maximum);
+            if (File.Exists(target) || Directory.Exists(target)) throw new IOException("Map already exists; choose another name.");
+        }
         // Conservative raw preflight estimate; deduplication savings are known only after staging.
         var coverage = new TmapTileCoverage(plan.Area);
         var bytes = checked(SelectedLayers(plan).Sum(layer => coverage.Count(b, layer.Minimum, layer.Maximum)) * 131072L);
-        if (bytes > options.MaximumOutputBytes) throw new IOException($"Native raster payload alone requires {bytes:N0} bytes, exceeding the output budget.");
+        if (!Enum.IsDefined(options.RasterStorage)) throw new ArgumentOutOfRangeException(nameof(options.RasterStorage));
+        if (options.RasterStorage == TmapRasterStorage.Raw && bytes > options.MaximumOutputBytes) throw new IOException($"Native raster payload alone requires {bytes:N0} bytes, exceeding the output budget.");
         var workingBytes = checked(bytes * 2 + 64L * 1024 * 1024);
         var drive = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(plan.OutputDirectory))!);
         if (drive.AvailableFreeSpace < workingBytes)
@@ -58,7 +65,8 @@ public sealed class TmapPackExporter
     }
 
     public Task<TmapBuildResult> ExportAsync(MapPackExportPlan plan, IProgress<LocalMapPackProgress>? progress = null,
-        Func<string, CancellationToken, Task>? addContours = null, CancellationToken cancellationToken = default)
+        Func<string, CancellationToken, Task>? addContours = null, CancellationToken cancellationToken = default,
+        bool publishStyles = true)
     {
         Validate(plan);
         if (plan.BaseLayers.IncludeContours && addContours is null) throw new ArgumentException("Contour input is unavailable.");
@@ -68,13 +76,12 @@ public sealed class TmapPackExporter
             // Retain this exact geometry/provenance snapshot through publication.
             var administrativeAreas = string.IsNullOrWhiteSpace(plan.Tmap!.AdministrativeBoundaryManifest) ? null :
                 new TmapAdministrativeAreas(plan.Tmap.AdministrativeBoundaryManifest, cancellationToken);
-            var temporary = Path.Combine(Path.GetFullPath(plan.OutputDirectory), ".tmap-source-" + Guid.NewGuid().ToString("N"));
+            var production = TmapLayout.NewProductionDirectory("raster");
+            var temporary = Path.Combine(production, "staging");
             Directory.CreateDirectory(temporary);
             try
             {
-                using var builder = new TmapBuilder(temporary, plan.Tmap!.MaximumOutputBytes, cancellationToken);
-                using var terrain = plan.BaseLayers.IncludeTerrain ? new TmapBuilder(temporary, plan.Tmap.MaximumOutputBytes, cancellationToken) : null;
-                using var satellite = plan.BaseLayers.IncludeSatellite ? new TmapBuilder(temporary, plan.Tmap.MaximumOutputBytes, cancellationToken) : null;
+                using var builder = new TmapBuilder(temporary, plan.Tmap!.MaximumOutputBytes, cancellationToken, plan.Tmap.RasterStorage);
                 using var sources = new TmapRasterSources(plan.Tmap.SourceCacheDirectory);
                 var coverage = new TmapTileCoverage(plan.Area);
                 using var store = new PbfBasemapStore(Path.Combine(temporary, "geometry.sqlite"));
@@ -117,12 +124,12 @@ public sealed class TmapPackExporter
                                 if (z < selectedLayer.Minimum || z > selectedLayer.Maximum) continue;
                                 var layer = selectedLayer.Layer;
                                 if (layer == 3)
-                                    satellite!.AddTile(3, z, x, y, await sources.Satellite(z, x, y, cancellationToken).ConfigureAwait(false));
+                                    builder.AddTile(3, z, x, y, await sources.Satellite(z, x, y, cancellationToken).ConfigureAwait(false));
                                 else
                                     PbfTileRenderer.Render(store, tile, layer == 2, "", cancellationToken, pixelSink: bitmap =>
                                     {
                                         if (layer == 2) sources.Shade(bitmap, z, x, y, cancellationToken).GetAwaiter().GetResult();
-                                        (layer == 2 ? terrain! : builder).AddTile(layer, z, x, y, Pixels(bitmap, false));
+                                        builder.AddTile(layer, z, x, y, Pixels(bitmap, false));
                                     });
                                 progress?.Report(new("tiles", ++done, total, z, layer switch { 2 => "terrain", 3 => "satellite", _ => "osm" }));
                             }
@@ -154,12 +161,12 @@ public sealed class TmapPackExporter
                 {
                     var maps = Path.Combine(temporary, "maps"); Directory.CreateDirectory(maps);
                     await addContours!(maps, cancellationToken).ConfigureAwait(false);
-                    ImportRasterDirectory(terrain ?? builder, maps, cancellationToken);
+                    ImportRasterDirectory(builder, maps, cancellationToken);
                 }
                 progress?.Report(new("tmap-indexes", 0, 0));
                 var root = TmapLayout.Root(plan.OutputDirectory); var packages = new List<TmapBuildResult>();
                 Directory.CreateDirectory(root);
-                File.WriteAllText(Path.Combine(root, Path.GetFileNameWithoutExtension(plan.Tmap.FileName) + ".source-geometry.json"),
+                File.WriteAllText(Path.Combine(production, Path.GetFileNameWithoutExtension(plan.Tmap.FileName) + ".source-geometry.json"),
                     System.Text.Json.JsonSerializer.Serialize(new
                     {
                         store.SourceIssueCount,
@@ -170,8 +177,8 @@ public sealed class TmapPackExporter
                 {
                     var options = plan.Tmap with
                     {
-                        FileName = TmapLayout.FileName(plan.Tmap.FileName, style),
-                        PackageKey = plan.Tmap.PackageKey + ":" + style,
+                        FileName = plan.Tmap.FileName,
+                        PackageKey = plan.Tmap.PackageKey,
                         Attribution = attribution,
                         GenerateFontPacks = style == "osm",
                         FontOutputDirectory = temporary,
@@ -183,9 +190,10 @@ public sealed class TmapPackExporter
                 }
                 // One authoritative OSM package contains full POI/search and
                 // annotation data even when only imagery pixels were selected.
-                Stage(builder, "osm", plan.Tmap.Attribution);
-                if (terrain is not null) Stage(terrain, "terrain", plan.Tmap.Attribution + "; Terrain Tiles: https://github.com/tilezen/joerd/blob/master/docs/attribution.md");
-                if (satellite is not null) Stage(satellite, "satellite", "Esri World Imagery; https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer");
+                var attribution = plan.Tmap.Attribution;
+                if (plan.BaseLayers.IncludeTerrain) attribution += "; Terrain Tiles: https://github.com/tilezen/joerd/blob/master/docs/attribution.md";
+                if (plan.BaseLayers.IncludeSatellite) attribution += "; Esri World Imagery; https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer";
+                Stage(builder, "osm", attribution);
                 if (packages.Sum(p => p.FileBytes) > plan.Tmap.MaximumOutputBytes) throw new IOException("Combined TMAP output exceeds the configured budget.");
                 // Publish content-addressed font resources before making their
                 // dependent TMAP visible. Unrelated SD resources are preserved.
@@ -194,30 +202,41 @@ public sealed class TmapPackExporter
                     foreach (var source in Directory.EnumerateDirectories(stagedFonts))
                     {
                         cancellationToken.ThrowIfCancellationRequested();
-                        var destination = Path.Combine(TmapLayout.FontRootForPackage(Path.Combine(root, "osm", plan.Tmap.FileName)),
+                        var destination = Path.Combine(TmapLayout.FontRootForPackage(Path.Combine(root, plan.Tmap.FileName)),
                             "trailmate", "packs", "fonts", Path.GetFileName(source));
                         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                        if (!Directory.Exists(destination)) Directory.Move(source, destination);
-                        else
+                        Directory.CreateDirectory(destination);
+                        foreach (var file in Directory.EnumerateFiles(source))
                         {
-                            foreach (var file in Directory.EnumerateFiles(source))
-                                if (!File.Exists(Path.Combine(destination, Path.GetFileName(file))) ||
-                                    !File.ReadAllBytes(file).SequenceEqual(File.ReadAllBytes(Path.Combine(destination, Path.GetFileName(file)))))
-                                    throw new InvalidDataException("Existing map font differs from its content-addressed identity.");
+                            var targetFont = Path.Combine(destination, Path.GetFileName(file));
+                            if (!File.Exists(targetFont)) await TmapSdPublisher.PublishAsync(file, targetFont, cancellationToken);
+                            else if (!File.ReadAllBytes(file).SequenceEqual(File.ReadAllBytes(targetFont)))
+                                throw new InvalidDataException("Existing map font differs from its content-addressed identity.");
                         }
                     }
-                for (var i = 0; i < packages.Count; i++)
+                if (publishStyles)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var style = Path.GetFileName(Path.GetDirectoryName(packages[i].FilePath)!);
-                    var target = Path.Combine(root, style, Path.GetFileName(packages[i].FilePath));
-                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    File.Move(packages[i].FilePath, target, true);
-                    if (File.Exists(packages[i].FilePath + ".font-resources.json"))
-                        File.Move(packages[i].FilePath + ".font-resources.json", target + ".font-resources.json", true);
-                    packages[i] = packages[i] with { FilePath = target }; TmapPackageRegistry.Register(target);
+                    var original = packages[0];
+                    var paths = await TmapStyleExporter.ExportAsync(original.FilePath, plan.OutputDirectory, cancellationToken);
+                    packages.Clear();
+                    foreach (var path in paths)
+                    {
+                        using var reader = new TmapReader(path);
+                        packages.Add(original with { FilePath = path, FileBytes = new FileInfo(path).Length, TileCount = reader.TileCount });
+                    }
                 }
-                return packages[0] with { Packages = packages, TileCount = packages.Sum(p => p.TileCount), FileBytes = packages.Sum(p => p.FileBytes) };
+                else for (var i = 0; i < packages.Count; i++)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var target = Path.Combine(root, Path.GetFileName(packages[i].FilePath));
+                        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                        await TmapSdPublisher.PublishAsync(packages[i].FilePath, target, cancellationToken);
+                        File.Delete(packages[i].FilePath);
+                        if (File.Exists(packages[i].FilePath + ".font-resources.json"))
+                            File.Move(packages[i].FilePath + ".font-resources.json", Path.Combine(production, Path.GetFileName(target) + ".font-resources.json"), true);
+                        packages[i] = packages[i] with { FilePath = target }; TmapPackageRegistry.Register(target);
+                    }
+                return packages[0] with { ProductionDirectory = production, Packages = packages, TileCount = packages.Sum(p => p.TileCount), FileBytes = packages.Sum(p => p.FileBytes) };
             }
             finally { try { Directory.Delete(temporary, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
         }, cancellationToken);

@@ -63,9 +63,12 @@ jobs:
           python-version: '3.13'
 
       - name: Test regional preparation
+        env:
+          TMAP_SDK_TOOLS: artifacts/test-sdk/tools
         run: |
           python -m pip install -r tools/TmapTool/requirements-region.txt
-          python tests/test_region_preparation.py
+          python tools/TmapTool/bundle_sdk.py --output artifacts/test-sdk
+          python -m unittest discover -s tests -p 'test_*.py'
 
   publish:
     name: Publish ${{ matrix.rid }}
@@ -82,6 +85,9 @@ jobs:
           - os: ubuntu-latest
             rid: linux-x64
             archive_name: TrailMateCenter.App-linux-x64.tar.gz
+          - os: ubuntu-latest
+            rid: linux-arm64
+            archive_name: TrailMateCenter.App-linux-arm64.tar.gz
           - os: macos-latest
             rid: osx-x64
             archive_name: TrailMateCenter.App-osx-x64.tar.gz
@@ -119,12 +125,22 @@ jobs:
           --self-contained true
           -o artifacts/publish/${{ matrix.rid }}/tools/tmap
 
+      - name: Setup SDK bundle Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Bundle authenticated TMAP SDK 0.3.0
+        run: python tools/TmapTool/bundle_sdk.py --output artifacts/publish/${{ matrix.rid }}/share/tmap
+
       - name: Include production guides and changelog
         shell: pwsh
         run: |
           $destination = "artifacts/publish/${{ matrix.rid }}"
           Copy-Item CHANGELOG.md "$destination/CHANGELOG.md"
           Copy-Item docs/map/TMAP_NAVIGATION.md "$destination/tools/tmap/TMAP_NAVIGATION.md"
+          Copy-Item docs/map/TMAP_UNIFIED.md "$destination/tools/tmap/TMAP_UNIFIED.md"
+          Copy-Item docs/map/TMAP_STORAGE.md "$destination/tools/tmap/TMAP_STORAGE.md"
           Copy-Item docs/map/TMAP_NAVIGATION_GUI.md "$destination/TMAP_NAVIGATION_GUI.md"
           Copy-Item tools/TmapTool/examples "$destination/tools/tmap/examples" -Recurse
 
@@ -186,7 +202,14 @@ jobs:
           ' CHANGELOG.md > release_changelog.md
           test -s release_changelog.md
 
+      - name: Generate archive checksums
+        shell: bash
+        run: |
+          cd artifacts/release
+          sha256sum TrailMateCenter.App-* > SHA256SUMS
+
       - name: Create release
+        # All archives below come from the same validated tag/commit.
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ github.ref_name }}

@@ -5,6 +5,21 @@ namespace TrailMateCenter.Tests;
 public sealed class TmapOutdoorPreviewTests
 {
     [Fact]
+    public void FullValidationChecksPagesOutsideTheSampledPreview()
+    {
+        WithMap(path =>
+        {
+            Assert.Equal(4UL, TmapOutdoorPreviewReader.ValidateAllPages(path));
+            var raw = File.ReadAllBytes(path);
+            // Preview reads shapes, edges and contours, but does not read node data.
+            raw[2 * 1024 + 40] ^= 1;
+            File.WriteAllBytes(path, raw);
+            Assert.NotNull(TmapOutdoorPreviewReader.Read(path));
+            Assert.Throws<InvalidDataException>(() => TmapOutdoorPreviewReader.ValidateAllPages(path));
+        });
+    }
+
+    [Fact]
     public void ReadsActualPagedRoadAndContourVectorsIncludingReverseShapes()
     {
         WithMap(path =>

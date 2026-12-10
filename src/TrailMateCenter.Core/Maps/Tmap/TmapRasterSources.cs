@@ -30,18 +30,22 @@ public sealed class TmapRasterSources : IDisposable
         var maxY = (int)Math.Floor(((y * 256.0 + 256) / scale + 1) / 256);
         var required = new HashSet<(int Z, int X, int Y)>();
         for (var tx = minX; tx <= maxX; tx++) for (var ty = minY; ty <= maxY; ty++)
-            required.Add((sourceZ, (tx % n + n) % n, Math.Clamp(ty, 0, n - 1)));
+                required.Add((sourceZ, (tx % n + n) % n, Math.Clamp(ty, 0, n - 1)));
         foreach (var old in _heights.Keys.Where(k => !required.Contains(k)).ToArray()) _heights.Remove(old);
         for (var tx = minX; tx <= maxX; tx++) for (var ty = minY; ty <= maxY; ty++)
-        {
-            var key = (sourceZ, (tx % n + n) % n, Math.Clamp(ty, 0, n - 1));
-            if (_heights.ContainsKey(key)) continue;
-            using var image = await Load("tmap-elevation-cache", "png", ElevationUrl, key.sourceZ, key.Item2, key.Item3, token).ConfigureAwait(false);
-            var data = new float[65536];
-            for (var py = 0; py < 256; py++) for (var px = 0; px < 256; px++)
-            { var p = image.GetPixel(px, py); data[py * 256 + px] = (float)(p.Red * 256 + p.Green + p.Blue / 256.0 - 32768); }
-            _heights.Add(key, data);
-        }
+            {
+                var key = (sourceZ, (tx % n + n) % n, Math.Clamp(ty, 0, n - 1));
+                if (_heights.ContainsKey(key)) continue;
+                using var image = await Load("tmap-elevation-cache", "png", ElevationUrl, key.sourceZ, key.Item2, key.Item3, token).ConfigureAwait(false);
+                var data = new float[65536];
+                for (var py = 0; py < 256; py++) for (var px = 0; px < 256; px++)
+                    { var p = image.GetPixel(px, py); data[py * 256 + px] = (float)(p.Red * 256 + p.Green + p.Blue / 256.0 - 32768); }
+                _heights.Add(key, data);
+            }
+        ShadePixels(bitmap, z, x, y, scale, sourceZ, n, token);
+    }
+    private void ShadePixels(SKBitmap bitmap, int z, int x, int y, int scale, int sourceZ, int n, CancellationToken token)
+    {
         double Sample(int gx, int gy)
         {
             gx = (gx % (n * 256) + n * 256) % (n * 256); gy = Math.Clamp(gy, 0, n * 256 - 1);
@@ -54,25 +58,48 @@ public sealed class TmapRasterSources : IDisposable
                 (Sample(ix, iy + 1) * (1 - fx) + Sample(ix + 1, iy + 1) * fx) * fy;
         }
         var step = 1.0 / scale;
-        for (var py = 0; py < 256; py++)
+        var samples = System.Buffers.ArrayPool<double>.Shared.Rent(258 * 258);
+        try
         {
-            token.ThrowIfCancellationRequested();
-            var gy = (y * 256.0 + py + .5) / scale - .5;
-            var latitude = Math.Atan(Math.Sinh(Math.PI * (1 - 2 * (y * 256.0 + py + .5) / (256.0 * (1 << z)))));
-            var spacing = Math.Max(.01, 156543.03392804097 / (1 << z) * Math.Cos(latitude));
-            for (var px = 0; px < 256; px++)
+            for (var py = -1; py <= 256; py++)
             {
-                var gx = (x * 256.0 + px + .5) / scale - .5;
-                var dx = (Height(gx + step, gy) - Height(gx - step, gy)) / (2 * spacing);
-                var dy = (Height(gx, gy - step) - Height(gx, gy + step)) / (2 * spacing);
-                // North-west illumination, 45 degrees altitude. The same
-                // one-pixel halo is used across all output tile boundaries.
-                var light = Math.Max(0, (dx * .5 - dy * .5 + .7071067811865476) / Math.Sqrt(dx * dx + dy * dy + 1));
-                var factor = .65 + .45 * light; var color = bitmap.GetPixel(px, py);
-                bitmap.SetPixel(px, py, new SKColor((byte)Math.Clamp(color.Red * factor, 0, 255),
-                    (byte)Math.Clamp(color.Green * factor, 0, 255), (byte)Math.Clamp(color.Blue * factor, 0, 255), color.Alpha));
+                token.ThrowIfCancellationRequested();
+                var gy = (y * 256.0 + py + .5) / scale - .5;
+                for (var px = -1; px <= 256; px++)
+                    samples[(py + 1) * 258 + px + 1] = Height((x * 256.0 + px + .5) / scale - .5, gy);
+            }
+            var rgba = bitmap.ColorType == SKColorType.Rgba8888;
+            var pixels = bitmap.GetPixelSpan();
+            for (var py = 0; py < 256; py++)
+            {
+                token.ThrowIfCancellationRequested();
+                var gy = (y * 256.0 + py + .5) / scale - .5;
+                var latitude = Math.Atan(Math.Sinh(Math.PI * (1 - 2 * (y * 256.0 + py + .5) / (256.0 * (1 << z)))));
+                var spacing = Math.Max(.01, 156543.03392804097 / (1 << z) * Math.Cos(latitude));
+                for (var px = 0; px < 256; px++)
+                {
+                    var at = (py + 1) * 258 + px + 1;
+                    var dx = (samples[at + 1] - samples[at - 1]) / (2 * spacing);
+                    var dy = (samples[at - 258] - samples[at + 258]) / (2 * spacing);
+                    // North-west illumination, 45 degrees altitude. The same
+                    // one-pixel halo is used across all output tile boundaries.
+                    var light = Math.Max(0, (dx * .5 - dy * .5 + .7071067811865476) / Math.Sqrt(dx * dx + dy * dy + 1));
+                    var factor = .65 + .45 * light;
+                    if (rgba)
+                    {
+                        var pixel = py * bitmap.RowBytes + px * 4;
+                        for (var channel = 0; channel < 3; channel++) pixels[pixel + channel] = (byte)Math.Clamp(pixels[pixel + channel] * factor, 0, 255);
+                    }
+                    else
+                    {
+                        var color = bitmap.GetPixel(px, py);
+                        bitmap.SetPixel(px, py, new SKColor((byte)Math.Clamp(color.Red * factor, 0, 255),
+                            (byte)Math.Clamp(color.Green * factor, 0, 255), (byte)Math.Clamp(color.Blue * factor, 0, 255), color.Alpha));
+                    }
+                }
             }
         }
+        finally { System.Buffers.ArrayPool<double>.Shared.Return(samples); }
     }
     private async Task<SKBitmap> Load(string cache, string extension, string template, int z, int x, int y, CancellationToken token)
     {

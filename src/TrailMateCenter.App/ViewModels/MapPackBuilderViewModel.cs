@@ -82,7 +82,9 @@ public sealed partial class MapPackBuilderViewModel : ObservableObject
     [ObservableProperty]
     private string _packName = T("Ui.MapPack.DefaultPackName");
 
-    [ObservableProperty] private bool _exportTmap;
+    public bool ExportTmap => true;
+    [ObservableProperty]
+    private int _tmapRasterStorageIndex;
     [ObservableProperty] private string _tmapFileName = "map.tmap";
     [ObservableProperty] private string _tmapPackageKey = "";
     [ObservableProperty] private string _tmapCountryCode = "";
@@ -97,7 +99,6 @@ public sealed partial class MapPackBuilderViewModel : ObservableObject
         var zooms = TrailMateCenter.Maps.Tmap.TmapOptions.Zooms((TrailMateCenter.Maps.Tmap.TmapRegionTier)value);
         MinimumZoom = zooms.Minimum; MaximumZoom = zooms.Maximum;
     }
-    partial void OnExportTmapChanged(bool value) => UpdateEstimate();
 
     [ObservableProperty]
     private string _areaSearchText = string.Empty;
@@ -280,15 +281,16 @@ public sealed partial class MapPackBuilderViewModel : ObservableObject
                 IndexOptions = BuildPoiIndexOptions(),
             },
             OutputDirectory = OutputDirectory,
-            Tmap = ExportTmap ? new TrailMateCenter.Maps.Tmap.TmapOptions
+            Tmap = new TrailMateCenter.Maps.Tmap.TmapOptions
             {
                 FileName = TmapFileName.Trim(),
+                RasterStorage = (TrailMateCenter.Maps.Tmap.TmapRasterStorage)TmapRasterStorageIndex,
                 PackageKey = TmapPackageKey.Trim(),
                 CountryCode = TmapCountryCode.Trim(),
                 AdminCode = TmapAdminCode.Trim(),
                 AdministrativeBoundaryManifest = HasTmapAdministrativeDataset ? Path.GetFullPath(TmapAdministrativeBoundaryManifest.Trim()) : null,
                 Tier = (TrailMateCenter.Maps.Tmap.TmapRegionTier)TmapTierIndex,
-            } : null,
+            },
         };
     }
 
@@ -585,20 +587,8 @@ public sealed partial class MapPackBuilderViewModel : ObservableObject
 
     private void UpdateEstimate()
     {
-        var estimate = _estimator.Estimate(BuildPlan());
-        if (ExportTmap)
-        {
-            var count = ExportEstimator.CountTiles(CurrentBounds, MinimumZoom, MaximumZoom) * ((IncludeOsm ? 1L : 0) + (IncludeTerrain ? 1L : 0) + (IncludeSatellite ? 1L : 0));
-            EstimateText = F("Ui.MapPack.TmapEstimate", count, ExportEstimator.FormatBytes(checked(count * 131072L)));
-            return;
-        }
-        EstimateText = string.Join(
-            Environment.NewLine,
-            estimate.Layers.Select(l => F("Ui.MapPack.Estimate.Layer", l.Name, l.TileCount, ExportEstimator.FormatBytes(l.EstimatedBytes)))
-                .Append(F("Ui.MapPack.Estimate.Total", estimate.TotalTileCount, ExportEstimator.FormatBytes(estimate.EstimatedTileBytes)))
-                .Append(EnablePoiSeparation
-                    ? F("Ui.MapPack.Estimate.PoiSelected", SelectedPoiTypeText(), PoiZooms.Summary, MaxPoiPerTile)
-                    : T("Ui.MapPack.Estimate.PoiDisabled")));
+        var count = ExportEstimator.CountTiles(CurrentBounds, MinimumZoom, MaximumZoom) * ((IncludeOsm ? 1L : 0) + (IncludeTerrain ? 1L : 0) + (IncludeSatellite ? 1L : 0));
+        EstimateText = F("Ui.MapPack.TmapEstimate", count, ExportEstimator.FormatBytes(checked(count * 131072L)));
     }
 
     private string SelectedPoiTypeText()

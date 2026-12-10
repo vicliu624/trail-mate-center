@@ -17,20 +17,25 @@ public sealed class TmapBuilder : IDisposable
     private bool _completed, _disposed;
     private long _estimatedBytes;
     private readonly long _maximumBytes;
+    private readonly long _requestedMaximumBytes;
+    private readonly TmapRasterStorage _storage;
     private static readonly string[] Categories = new[] { "generic", "admin", "emergency", "food", "landmark", "lodging", "medical", "natural", "outdoor", "settlement", "shop", "transport", "water" }
         .Concat(MapAnnotationPolicy.Rules.Select(x => x.Category)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 
-    public TmapBuilder(string temporaryParent, long maximumOutputBytes = long.MaxValue, CancellationToken token = default)
+    public TmapBuilder(string temporaryParent, long maximumOutputBytes = long.MaxValue, CancellationToken token = default,
+        TmapRasterStorage storage = TmapRasterStorage.Raw)
     {
-        _token = token; _maximumBytes = maximumOutputBytes;
+        if (!Enum.IsDefined(storage)) throw new ArgumentOutOfRangeException(nameof(storage));
+        _token = token; _requestedMaximumBytes = maximumOutputBytes;
+        _maximumBytes = maximumOutputBytes; _storage = storage;
         _work = Path.Combine(Path.GetFullPath(temporaryParent), ".tmap-build-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_work);
         _db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = Path.Combine(_work, "stage.sqlite"), Pooling = false }.ToString());
         _db.Open();
         Execute("""
             PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA temp_store=FILE; PRAGMA cache_size=-16384;
-            CREATE TABLE tiles(layer INTEGER,k BLOB,off INTEGER,len INTEGER,codec INTEGER,crc INTEGER,PRIMARY KEY(layer,k)) WITHOUT ROWID;
-            CREATE TABLE payloads(layer INTEGER,hash BLOB,codec INTEGER,off INTEGER,len INTEGER,crc INTEGER,PRIMARY KEY(layer,hash,codec)) WITHOUT ROWID;
+            CREATE TABLE tiles(layer INTEGER,k BLOB,off INTEGER,len INTEGER,decoded INTEGER,codec INTEGER,crc INTEGER,PRIMARY KEY(layer,k)) WITHOUT ROWID;
+            CREATE TABLE payloads(layer INTEGER,hash BLOB,codec INTEGER,off INTEGER,len INTEGER,decoded INTEGER,crc INTEGER,PRIMARY KEY(layer,hash,codec)) WITHOUT ROWID;
             CREATE TABLE pois(id BLOB PRIMARY KEY,lat INTEGER,lon INTEGER,category INTEGER,importance INTEGER,kind INTEGER,minzoom INTEGER,spatial INTEGER) WITHOUT ROWID;
             CREATE TABLE names(id BLOB,norm BLOB,display TEXT,preferred INTEGER,PRIMARY KEY(id,norm)) WITHOUT ROWID;
             CREATE TABLE poi_rows(id BLOB PRIMARY KEY,rownum INTEGER) WITHOUT ROWID;
@@ -61,29 +66,36 @@ public sealed class TmapBuilder : IDisposable
         var expected = transparent ? 262144 : 131072;
         if (pixels.Length != expected) throw new ArgumentException("A tile must contain exactly 256×256 native pixels.");
         if (!_pixels.TryGetValue(layer, out var stream)) _pixels[layer] = stream = File.Create(Part($"pixels-{layer}"));
-        var hash = SHA256.HashData(pixels); var codec = transparent ? 2 : 1;
-        long? sharedOffset = null; uint crc = 0;
-        using (var command = Query("SELECT off,len,crc FROM payloads WHERE layer=$l AND hash=$h AND codec=$c", ("$l", layer), ("$h", hash), ("$c", codec)))
+        var hash = SHA256.HashData(pixels); var codec = (transparent ? 2 : 1) + (_storage == TmapRasterStorage.Lz4 ? 2 : 0);
+        long? sharedOffset = null; uint crc = 0; var storedLength = pixels.Length;
+        using (var command = Query("SELECT off,len,decoded,crc FROM payloads WHERE layer=$l AND hash=$h AND codec=$c", ("$l", layer), ("$h", hash), ("$c", codec)))
         using (var row = command.ExecuteReader())
             if (row.Read())
             {
-                if (row.GetInt32(1) != pixels.Length) throw new InvalidDataException("Pixel hash collision.");
+                if (row.GetInt32(2) != pixels.Length) throw new InvalidDataException("Pixel hash collision.");
                 var saved = stream.Position; stream.Position = row.GetInt64(0);
-                var existing = new byte[pixels.Length]; stream.ReadExactly(existing); stream.Position = saved;
+                storedLength = row.GetInt32(1); crc = (uint)row.GetInt64(3);
+                var stored = new byte[storedLength]; stream.ReadExactly(stored); stream.Position = saved;
+                var entry = new byte[24]; TmapFormat.Put32(entry, 8, (uint)storedLength); TmapFormat.Put32(entry, 12, (uint)pixels.Length);
+                TmapFormat.Put16(entry, 16, codec); TmapFormat.Put32(entry, 20, crc);
+                var existing = TmapRasterEncoding.Decode(entry, stored, _storage);
                 if (!pixels.SequenceEqual(existing)) throw new InvalidDataException("Pixel hash collision.");
-                sharedOffset = row.GetInt64(0); crc = (uint)row.GetInt64(2);
+                sharedOffset = row.GetInt64(0);
             }
-        if (sharedOffset is null && checked(_estimatedBytes + pixels.Length) > _maximumBytes)
+        var encoded = sharedOffset is null && _storage == TmapRasterStorage.Lz4 ? TmapRasterEncoding.Encode(pixels.ToArray(), _storage) : null;
+        if (encoded is not null) storedLength = encoded.Length;
+        if (sharedOffset is null && checked(_estimatedBytes + storedLength) > _maximumBytes)
             throw new IOException("TMAP exceeds the configured output budget.");
         var offset = sharedOffset ?? stream.Position;
         if (sharedOffset is null) crc = TmapFormat.Crc32C(pixels);
-        Execute("INSERT INTO tiles VALUES($l,$k,$o,$n,$c,$crc)", ("$l", layer), ("$k", key), ("$o", offset),
-            ("$n", pixels.Length), ("$c", codec), ("$crc", (long)crc));
+        Execute("INSERT INTO tiles VALUES($l,$k,$o,$n,$d,$c,$crc)", ("$l", layer), ("$k", key), ("$o", offset),
+            ("$n", storedLength), ("$d", pixels.Length), ("$c", codec), ("$crc", (long)crc));
         if (sharedOffset is null)
         {
-            stream.Write(pixels); _estimatedBytes += pixels.Length;
-            Execute("INSERT INTO payloads VALUES($l,$h,$c,$o,$n,$crc)", ("$l", layer), ("$h", hash), ("$c", codec),
-                ("$o", offset), ("$n", pixels.Length), ("$crc", (long)crc));
+            if (encoded is null) stream.Write(pixels); else stream.Write(encoded);
+            _estimatedBytes += storedLength;
+            Execute("INSERT INTO payloads VALUES($l,$h,$c,$o,$n,$d,$crc)", ("$l", layer), ("$h", hash), ("$c", codec),
+                ("$o", offset), ("$n", storedLength), ("$d", pixels.Length), ("$crc", (long)crc));
         }
     }
 
@@ -149,7 +161,22 @@ public sealed class TmapBuilder : IDisposable
                 TmapFontSections.Upgrade(temporary, options.FontOutputDirectory ?? TmapLayout.FontRootForPackage(target), _token, _maximumBytes, updateIdentity: false);
             _token.ThrowIfCancellationRequested();
             using (var reader = new TmapReader(temporary)) reader.ValidateAllPages(_token);
+            if (options.RasterStorage != _storage)
+            {
+                var encoded = temporary + ".encoded";
+                try
+                {
+                    TmapRasterRepacker.Convert(temporary, encoded, options.RasterStorage,
+                        Math.Min(_requestedMaximumBytes, options.MaximumOutputBytes), _token);
+                    File.Move(encoded, temporary, true);
+                    using var stored = new TmapReader(temporary);
+                    _estimatedBytes = stored.StoredRasterBytes;
+                }
+                finally { File.Delete(encoded); }
+            }
             _token.ThrowIfCancellationRequested();
+            if (new FileInfo(temporary).Length > Math.Min(_requestedMaximumBytes, options.MaximumOutputBytes))
+                throw new IOException("Completed TMAP exceeds the output budget.");
             File.Move(temporary, target, overwrite: true);
             if (File.Exists(temporary + ".font-resources.json")) File.Move(temporary + ".font-resources.json", target + ".font-resources.json", true);
             _completed = true;
@@ -376,11 +403,11 @@ public sealed class TmapBuilder : IDisposable
     }
     private IEnumerable<TmapTreeEntry> TileEntries(int layer)
     {
-        using var c = Query("SELECT k,off,len,codec,crc FROM tiles WHERE layer=$l ORDER BY k", ("$l", layer)); using var r = c.ExecuteReader();
+        using var c = Query("SELECT k,off,len,decoded,codec,crc FROM tiles WHERE layer=$l ORDER BY k", ("$l", layer)); using var r = c.ExecuteReader();
         while (r.Read())
         {
-            var b = new byte[24]; TmapFormat.Put64(b, 0, (ulong)r.GetInt64(1)); TmapFormat.Put32(b, 8, (uint)r.GetInt32(2)); TmapFormat.Put32(b, 12, (uint)r.GetInt32(2));
-            TmapFormat.Put16(b, 16, r.GetInt32(3)); TmapFormat.Put32(b, 20, (uint)r.GetInt64(4)); yield return new((byte[])r[0], b);
+            var b = new byte[24]; TmapFormat.Put64(b, 0, (ulong)r.GetInt64(1)); TmapFormat.Put32(b, 8, (uint)r.GetInt32(2)); TmapFormat.Put32(b, 12, (uint)r.GetInt32(3));
+            TmapFormat.Put16(b, 16, r.GetInt32(4)); TmapFormat.Put32(b, 20, (uint)r.GetInt64(5)); yield return new((byte[])r[0], b);
         }
     }
 
@@ -399,7 +426,7 @@ public sealed class TmapBuilder : IDisposable
         var sourceText = TmapFormat.Utf8.GetBytes(options.SourceNamespaceUri);
         var sourceEntry = new byte[(8 + sourceText.Length + 7) / 8 * 8];
         TmapFormat.Put32(sourceEntry, 0, options.SourceNamespaceId); TmapFormat.Put16(sourceEntry, 4, sourceText.Length); sourceText.CopyTo(sourceEntry, 8); Tag(17, sourceEntry);
-        Text(14, JsonSerializer.Serialize(new { tiles, pois, names, routing = false, profile = "raw-rgb565-tmap-v1", source_coverage = options.SourceCoverage, normalization = "profile-2: ASCII/fullwidth/explicit-whitespace; other Unicode preserved" }));
+        Text(14, JsonSerializer.Serialize(new { tiles, pois, names, profile = "raw-rgb565-tmap-v2", source_coverage = options.SourceCoverage, normalization = "profile-2: ASCII/fullwidth/explicit-whitespace; other Unicode preserved" }));
         var coverage = new byte[96];
         uint rasterMask = 0; foreach (var layer in _pixels.Keys) rasterMask |= LayerZoomMask(layer);
         for (var i = 0; i < 3; i++)
@@ -432,12 +459,18 @@ public sealed class TmapBuilder : IDisposable
         }
         foreach (var layer in _pixels.Keys) mask |= LayerZoomMask(layer);
         mask |= AnnotationZoomMask();
-        var header = new byte[256]; TmapFormat.Magic.CopyTo(header); TmapFormat.Put16(header, 8, 1); TmapFormat.Put32(header, 12, 256);
-        TmapFormat.Put32(header, 16, 0x01020304); TmapFormat.Put32(header, 20, 4096); TmapFormat.Put64(header, 24, 6UL | (_pixels.Count > 0 ? 1UL : 0));
+        var header = new byte[256]; TmapFormat.Magic.CopyTo(header); TmapFormat.Put16(header, 8, 2); TmapFormat.Put32(header, 12, 256);
+        TmapFormat.Put32(header, 16, 0x01020304); TmapFormat.Put32(header, 20, 4096); TmapFormat.Put64(header, 24, _storage == TmapRasterStorage.Lz4 ? 24UL : 8UL);
         TmapFormat.Put64(header, 32, (ulong)output.Length); TmapFormat.Put64(header, 40, 4096); TmapFormat.Put32(header, 48, (uint)_sections.Count); TmapFormat.Put32(header, 52, 64);
         SHA256.HashData(TmapFormat.Utf8.GetBytes(options.PackageKey)).AsSpan(0, 16).CopyTo(header.AsSpan(56)); Guid.NewGuid().TryWriteBytes(header.AsSpan(72, 16));
+        if (_storage == TmapRasterStorage.Lz4)
+        {
+            TmapFormat.Put32(header, 180, 1);
+            header.AsSpan(72, 16).CopyTo(header.AsSpan(184, 16));
+        }
         SHA256.HashData(TmapFormat.Utf8.GetBytes(options.Series)).AsSpan(0, 16).CopyTo(header.AsSpan(88)); TmapFormat.Put64(header, 104, options.Revision);
-        WriteBounds(header.AsSpan(120), area.Bounds); TmapFormat.Put32(header, 136, mask); TmapFormat.Put32(header, 140, 6U | (_pixels.Count > 0 ? 1U : 0));
+        WriteBounds(header.AsSpan(120), area.Bounds); TmapFormat.Put32(header, 136, mask); TmapFormat.Put32(header, 140, 16);
+        TmapFormat.Put32(header, 176, 6U | (_pixels.Count > 0 ? 1U : 0));
         TmapFormat.Put64(header, 144, metaOffset); TmapFormat.Put64(header, 152, metaLength); TmapFormat.Put32(header, 164, TmapFormat.Crc32C(directory));
         TmapFormat.Put32(header, 168, 1); TmapFormat.Put32(header, 172, TmapFormat.NormalizationProfile); TmapFormat.Put32(header, 160, TmapFormat.Crc32C(header));
         output.Position = 0; output.Write(header); output.Position = 4096; output.Write(directory); output.Flush(flushToDisk: true);

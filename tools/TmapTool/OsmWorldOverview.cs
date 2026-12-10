@@ -73,7 +73,8 @@ internal static class OsmWorldOverview
         var total = expected.Values.Sum(); var prefix = packageKey ?? (coverage is null ? "world-osm-z0-7" : "china-osm-z8-12");
         var bounds = coverage?.Bounds ?? new(-180, -LatitudeLimit, 180, LatitudeLimit);
         sourcePath = Path.GetFullPath(sourcePath); output = Path.GetFullPath(output);
-        var parent = Path.GetDirectoryName(output)!; Directory.CreateDirectory(parent);
+        var parent = TmapLayout.NewProductionDirectory("overview"); Directory.CreateDirectory(parent);
+        Directory.CreateDirectory(Path.GetDirectoryName(output)!);
         var space = Math.Max(10L * 1024 * 1024 * 1024, total * 131072L * 2 + 12L * 1024 * 1024 * 1024);
         if (new DriveInfo(Path.GetPathRoot(output)!).AvailableFreeSpace < space)
             throw new IOException($"Raster/index staging requires {space:N0} free bytes.");
@@ -176,7 +177,10 @@ internal static class OsmWorldOverview
             SourceNamespaceUri = "https://download.versatiles.org/osm.20260608.versatiles#shortbread-feature-id",
             Attribution = "© OpenStreetMap contributors; ODbL-1.0; OSM vectors distributed by VersaTiles; https://www.openstreetmap.org/copyright",
             SourceCoverage = $"Shortbread OSM vectors z{minimum}–{maximum}: coastlines, water, administrative boundaries, transport and supplied country/city/water point labels; generalized and filtered, not all planet POIs"
-        });
+        }) with
+        { ProductionDirectory = parent };
+        if (File.Exists(output + ".font-resources.json"))
+            File.Move(output + ".font-resources.json", Path.Combine(parent, Path.GetFileName(output) + ".font-resources.json"));
         var manifest = new
         {
             result,

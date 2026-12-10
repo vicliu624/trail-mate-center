@@ -1,9 +1,9 @@
 <Project>
   <PropertyGroup>
-    <Version>0.0.6-alpha</Version>
-    <AssemblyVersion>0.0.6.0</AssemblyVersion>
-    <FileVersion>0.0.6.0</FileVersion>
-    <InformationalVersion>0.0.6-alpha</InformationalVersion>
+    <Version>0.1.0-alpha</Version>
+    <AssemblyVersion>0.1.0.0</AssemblyVersion>
+    <FileVersion>0.1.0.0</FileVersion>
+    <InformationalVersion>0.1.0-alpha</InformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>

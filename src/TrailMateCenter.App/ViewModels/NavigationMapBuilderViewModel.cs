@@ -19,7 +19,22 @@ public sealed partial class NavigationMapBuilderViewModel : ObservableObject
     public NavigationMapBuilderViewModel(string pbfPath = "", string outputRoot = "", GeoBounds? bounds = null,
         Func<TmapNavigationExportPlan, CancellationToken, IProgress<TmapNavigationExportProgress>, Task<string>>? export = null)
     {
-        _export = export ?? ((plan, token, progress) => new TmapNavigationExportService().ExportAsync(plan, token, progress));
+        _export = export ?? ((plan, token, progress) => BasemapPlan is null
+            ? new TmapNavigationExportService().ExportAsync(plan, token, progress)
+            : new TmapUnifiedExportService().ExportAsync(new()
+            {
+                Name = PackName,
+                OutputDirectory = OutputRoot,
+                PythonExecutable = plan.PythonExecutable,
+                ToolsDirectory = plan.ToolsDirectory,
+                Navigation = plan,
+                Raster = BasemapPlan with
+                {
+                    Poi = BasemapPlan.Poi with { PbfPath = plan.PbfPath },
+                    BaseLayers = BasemapPlan.BaseLayers with { IncludeContours = false, IncludeUltraFineContours = false },
+                    Tmap = BasemapPlan.Tmap ?? new() { PackageKey = PackName, FileName = TmapLayout.MapFileName(PackName) }
+                }
+            }, token, progress));
         _pbfPath = pbfPath;
         _outputRoot = outputRoot;
         var area = bounds ?? new GeoBounds(0, 0, 1, 1);
@@ -71,7 +86,24 @@ public sealed partial class NavigationMapBuilderViewModel : ObservableObject
     public bool HasResult => ResultPath.Length != 0;
     public string CancelLabel => T(HasResult ? "CancelPreview" : "Cancel");
     public bool CanCreate => !IsBusy && ValidationMessage.Length == 0;
-    public string OutputPreview => string.IsNullOrWhiteSpace(OutputRoot) ? T("ChooseOutput") : Path.Combine(OutputRoot, PackName);
+    private MapPackExportPlan? _basemapPlan;
+    public MapPackExportPlan? BasemapPlan
+    {
+        get => _basemapPlan;
+        init { _basemapPlan = value; if (value is not null) PageIndex = 2; }
+    }
+    public string OutputPreview
+    {
+        get
+        {
+            try
+            {
+                return BasemapPlan is null ? TmapLayout.NavigationPath(OutputRoot, PackName)
+                : TmapLayout.StylePath(OutputRoot, PackName, BasemapPlan.BaseLayers.IncludeOsm ? "osm" : BasemapPlan.BaseLayers.IncludeTerrain ? "terrain" : "satellite", BasemapPlan);
+            }
+            catch (ArgumentException) { return T("ChooseOutput"); }
+        }
+    }
     public string ValidationMessage
     {
         get
@@ -90,10 +122,11 @@ public sealed partial class NavigationMapBuilderViewModel : ObservableObject
             if (IncludeTerrain && TryHgtBounds(out var tile) && (West < tile.West || East > tile.East || South < tile.South || North > tile.North))
                 return string.Format(CultureInfo.CurrentUICulture, T("NeedTileBounds"), tile.West, tile.South, tile.East, tile.North);
             if (PageIndex is < 0 or > 2 || LandmarkIndex is < 0 or > 2 || TravelModeIndex is < 0 or > 1) return T("InvalidOptions");
+            if (BasemapPlan is not null && PageIndex != 2) return T("UnifiedPages");
             try
             {
                 if (Directory.Exists(OutputPreview) || File.Exists(OutputPreview))
-                    return HasResult && Path.GetDirectoryName(ResultPath) == OutputPreview ? T("ResultSavedHint") : T("OutputExists");
+                    return HasResult && ResultPath == OutputPreview ? T("ResultSavedHint") : T("OutputExists");
             }
             catch (Exception) { return T("ChooseOutput"); }
             return "";
@@ -106,7 +139,8 @@ public sealed partial class NavigationMapBuilderViewModel : ObservableObject
         return new TmapNavigationExportPlan
         {
             PbfPath = PbfPath,
-            OutputDirectory = OutputPreview,
+            OutputDirectory = OutputRoot,
+            PackageName = PackName,
             ToolsDirectory = ToolsDirectory,
             RegionalPbfPaths = AdditionalSources.ToArray(),
             PythonExecutable = PythonExecutable,

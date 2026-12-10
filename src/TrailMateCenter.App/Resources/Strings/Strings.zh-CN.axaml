@@ -1,6 +1,9 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <x:String x:Key="App.Title">TrailMate 指挥中心</x:String>
+  <x:String x:Key="Ui.MapPack.RasterStorage">地图存储模式</x:String>
+  <x:String x:Key="Ui.MapPack.RasterStorage.Raw">原始像素</x:String>
+  <x:String x:Key="Ui.MapPack.RasterStorage.Lz4">无损压缩（LZ4）</x:String>
   <x:String x:Key="Ui.NavigationMap.OpenBuilder">制作导航与等高线地图…</x:String>
   <x:String x:Key="Ui.NavigationMap.Title">制作户外导航地图</x:String>
   <x:String x:Key="Ui.NavigationMap.PreviewTitle">预览成品地图</x:String>
@@ -47,8 +50,9 @@
   <x:String x:Key="Ui.NavigationMap.North">北纬界</x:String>
   <x:String x:Key="Ui.NavigationMap.DatumUnknown">高程基准：未知</x:String>
   <x:String x:Key="Ui.NavigationMap.DatumEllipsoid">椭球高</x:String>
-  <x:String x:Key="Ui.NavigationMap.Name">地图文件夹名称</x:String>
-  <x:String x:Key="Ui.NavigationMap.Output">输出位置</x:String>
+  <x:String x:Key="Ui.NavigationMap.Name">地图名称</x:String>
+  <x:String x:Key="Ui.NavigationMap.UnifiedPages">包含原生底图瓦片的完整地图需选择 4096 字节页。</x:String>
+  <x:String x:Key="Ui.NavigationMap.Output">SD 输出根目录（将其中内容复制到 SD 根目录）</x:String>
   <x:String x:Key="Ui.NavigationMap.Advanced">高级设置 · 运行环境与存储</x:String>
   <x:String x:Key="Ui.NavigationMap.EnvironmentHint">通常会自动查找工具。若尚未配置，请选择 TMAP 工具文件夹与实际 Python 程序；现有文件不会被覆盖。</x:String>
   <x:String x:Key="Ui.NavigationMap.Tools">TMAP 工具文件夹</x:String>
@@ -58,7 +62,7 @@
   <x:String x:Key="Ui.NavigationMap.Coverage">高程处理范围</x:String>
   <x:String x:Key="Ui.NavigationMap.PreviewHint">此处是选区示意，不是成品地图预览。高程处理范围不裁剪源路网。</x:String>
   <x:String x:Key="Ui.NavigationMap.BeforeStart">开始前检查</x:String>
-  <x:String x:Key="Ui.NavigationMap.Compatibility">输出为户外导航 TMAP，需要支持该格式的设备与读取器。旧版栅格地图读取器不能直接打开。</x:String>
+  <x:String x:Key="Ui.NavigationMap.Compatibility">制作包含导航及可选高程、等高线的 TMAP 地图，请使用兼容的设备软件。</x:String>
   <x:String x:Key="Ui.NavigationMap.CapacityHint">文件大小与设备运行内存不同。设备仍需按寻路和显示容量配置内存；几 KiB RAM 不代表能运行完整功能。</x:String>
   <x:String x:Key="Ui.NavigationMap.Create">开始制作</x:String>
   <x:String x:Key="Ui.NavigationMap.Cancel">取消任务</x:String>
@@ -66,9 +70,9 @@
   <x:String x:Key="Ui.NavigationMap.OpenFolder">打开输出文件夹</x:String>
   <x:String x:Key="Ui.NavigationMap.ErrorDetails">查看错误详情</x:String>
   <x:String x:Key="Ui.NavigationMap.Ready">选择数据后即可开始。</x:String>
-  <x:String x:Key="Ui.NavigationMap.ChooseOutput">请选择输出位置。</x:String>
+  <x:String x:Key="Ui.NavigationMap.ChooseOutput">请选择与底图相同的 SD 输出根目录。</x:String>
   <x:String x:Key="Ui.NavigationMap.NeedPbf">请选择存在的本地 OSM 路网文件。</x:String>
-  <x:String x:Key="Ui.NavigationMap.NeedName">请输入有效的地图文件夹名称，不含路径分隔符。</x:String>
+  <x:String x:Key="Ui.NavigationMap.NeedName">请输入有效的地图名称，不含路径分隔符。</x:String>
   <x:String x:Key="Ui.NavigationMap.NeedTools">运行环境未就绪：请在高级设置中选择 TMAP 工具文件夹。</x:String>
   <x:String x:Key="Ui.NavigationMap.NeedPython">请在高级设置中选择 Python 程序。</x:String>
   <x:String x:Key="Ui.NavigationMap.NeedHgt">请选择本地 HGT 高程文件，或关闭高程选项。</x:String>
@@ -99,9 +103,9 @@
   <x:String x:Key="Ui.MapPack.TmapAdministrativePick">选择数据集</x:String>
   <x:String x:Key="Ui.MapPack.TmapAdministrativeHint">数据清单记录边界文件及其层级，为搜索结果添加国家、地区和当地行政区名称。地图处理前会校验来源和几何；缺少的层级标记为不完整。</x:String>
   <x:String x:Key="Ui.MapPack.TmapAdministrativeMissing">尚未选择数据集：导出的 POI 不含行政区位置。请选择数据集，以区分同名地点。</x:String>
-  <x:String x:Key="Ui.MapPack.TmapOutput">制作 TMAP 离线地图（每种底图一个文件）</x:String>
+  <x:String x:Key="Ui.MapPack.TmapOutput">TMAP 离线地图</x:String>
   <x:String x:Key="Ui.MapPack.TmapSources">OSM 使用本地原始 .osm.pbf；地形固定使用 Tilezen Terrarium 高程 + PBF 土地覆盖，生成无文字山体阴影；卫星使用 Esri World Imagery。首次制作地形/卫星需要联网，后续复用缓存。Copernicus 尚未接入。</x:String>
-  <x:String x:Key="Ui.MapPack.TmapExportHint">所选输出文件夹下生成 maps/tmap/osm、terrain、satellite。POI 和搜索索引保存在 OSM 包中，即使只选地形或卫星也会生成 OSM 数据包。成功后自动登记供主地图预览；请把 maps/tmap 和生成的 trailmate/packs/fonts 目录复制到 SD 卡同名位置。体积估算不含全部索引、字库、下载缓存和暂存空间。</x:String>
+  <x:String x:Key="Ui.MapPack.TmapExportHint">按所选底图在 maps/tmap/osm、terrain、satellite 下各生成一个 TMAP 文件，名称包含实际缩放范围。每个文件包含 POI 和搜索索引；导航地图还包含区域户外数据。请将 maps 和 trailmate 两个目录复制到 SD 卡根目录。估算不含全部索引、字库、下载缓存和暂存空间。</x:String>
   <x:String x:Key="Ui.MapPack.TmapHint">分别生成 OSM、无文字地形和卫星 TMAP，桌面与设备读取相同成品。完整 POI、独立标注和地点搜索保存在 OSM 包中；地形高程与卫星影像按需获取并复用缓存。需要支持 TMAP 的设备固件；当前不包含道路导航路网。</x:String>
   <x:String x:Key="Ui.MapPack.TmapCustom">自定义缩放范围</x:String>
   <x:String x:Key="Ui.MapPack.TmapWorld">全球：0–7 级</x:String>

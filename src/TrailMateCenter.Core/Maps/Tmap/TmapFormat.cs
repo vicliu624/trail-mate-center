@@ -94,9 +94,11 @@ public static class TmapFormat
 }
 
 public enum TmapRegionTier { Custom, World, LargeCountry, AdministrativeRegion }
+public enum TmapRasterStorage { Raw, Lz4 }
 public sealed record TmapZoomRange(int MinimumZoom, int MaximumZoom);
 public sealed record TmapOptions
 {
+    public TmapRasterStorage RasterStorage { get; init; } = TmapRasterStorage.Raw;
     public uint SourceNamespaceId { get; init; } = 1;
     public string SourceNamespaceUri { get; init; } = "https://www.openstreetmap.org";
     public string Attribution { get; init; } = "© OpenStreetMap contributors; ODbL-1.0; https://www.openstreetmap.org/copyright";
@@ -121,6 +123,7 @@ public sealed record TmapOptions
 }
 public sealed record TmapBuildResult(string FilePath, long TileCount, long PoiCount, long NameCount, long FileBytes)
 {
+    public string ProductionDirectory { get; init; } = "";
     public IReadOnlyList<TmapBuildResult> Packages { get; init; } = [];
     public long UniqueTilePayloads { get; init; }
     public long StoredPixelBytes { get; init; }
