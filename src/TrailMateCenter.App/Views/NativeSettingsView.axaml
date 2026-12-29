@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             xmlns:views="using:TrailMateCenter.Views"
+             x:Class="TrailMateCenter.Views.NativeSettingsView" x:DataType="vm:NativeSettingsViewModel">
+    <Border Classes="panel" Padding="16">
+        <StackPanel Spacing="10">
+            <TextBlock FontSize="18" FontWeight="Bold" Text="{DynamicResource Tools.Native}"/>
+            <TextBlock Text="{DynamicResource Tools.Encoding}" TextWrapping="Wrap"/>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button Content="{DynamicResource Tools.Read}" Command="{Binding ReadCommand}" IsEnabled="{Binding !Busy}"/>
+                <Button Content="{DynamicResource Tools.Cancel}" Command="{Binding ReadCancelCommand}" IsVisible="{Binding ReadCommand.IsRunning}"/>
+            </StackPanel>
+            <StackPanel IsEnabled="{Binding !Busy}" Spacing="8">
+                <ContentControl Content="{Binding Modules}">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate><views:ModuleEditorView/></DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
+                <Expander Header="{DynamicResource Tools.Archives}" IsVisible="{Binding Loaded}" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{DynamicResource Tools.ArchiveHint}" TextWrapping="Wrap"/>
+                        <TextBox x:Name="ArchivePassword" PasswordChar="●" Watermark="{DynamicResource Tools.AuthorPassword}"/>
+                        <TextBox x:Name="ArchiveRepeat" PasswordChar="●" Watermark="{DynamicResource Tools.AuthorRepeat}"/>
+                        <WrapPanel>
+                            <Button Content="{DynamicResource Tools.ExportConfig}" Click="ExportConfig" Margin="0,0,8,4"/>
+                            <Button Content="{DynamicResource Tools.ImportConfig}" Click="ImportConfig"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Expander>
+                <Expander Header="{DynamicResource Tools.Collections}" IsVisible="{Binding Loaded}" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="180,*,180" ColumnSpacing="8">
+                            <ComboBox SelectedIndex="{Binding CollectionKind}" HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="Wi-Fi"/>
+                                <ComboBoxItem Content="Reticulum"/>
+                            </ComboBox>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding Items}" SelectedItem="{Binding Item}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:CollectionItem"><TextBlock Text="{Binding Label}"/></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <ComboBox Grid.Column="2" SelectedIndex="{Binding InterfaceType}" IsVisible="{Binding IsInterface}" HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="LoRa"/>
+                                <ComboBoxItem Content="AutoInterface"/>
+                                <ComboBoxItem Content="TCP Client"/>
+                            </ComboBox>
+                        </Grid>
+                        <WrapPanel IsEnabled="{Binding CollectionAvailable}">
+                            <Button Content="{DynamicResource Tools.AddRow}" Command="{Binding ChangeCollectionCommand}" CommandParameter="add" Margin="0,0,6,4"/>
+                            <Button Content="{DynamicResource Tools.EditRow}" Command="{Binding ChangeCollectionCommand}" CommandParameter="edit" Margin="0,0,6,4"/>
+                            <Button Content="↑" Command="{Binding ChangeCollectionCommand}" CommandParameter="up" Margin="0,0,6,4"/>
+                            <Button Content="↓" Command="{Binding ChangeCollectionCommand}" CommandParameter="down" Margin="0,0,6,4"/>
+                            <Button Content="{DynamicResource Tools.RemoveRow}" Command="{Binding ChangeCollectionCommand}" CommandParameter="remove" Margin="0,0,6,4"/>
+                            <Button Content="+ IFAC" IsVisible="{Binding IsInterface}" Command="{Binding ChangeCollectionCommand}" CommandParameter="access" Margin="0,0,6,4"/>
+                            <Button Content="− IFAC" IsVisible="{Binding IsInterface}" Command="{Binding ChangeCollectionCommand}" CommandParameter="noaccess"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Expander>
+                <Grid ColumnDefinitions="210,*" ColumnSpacing="10">
+                    <ComboBox SelectedIndex="{Binding Group}" HorizontalAlignment="Stretch">
+                        <ComboBoxItem Content="{DynamicResource Tools.AllSettings}"/>
+                        <ComboBoxItem Content="{DynamicResource Tools.DeviceGroup}"/>
+                        <ComboBoxItem Content="{DynamicResource Tools.RadioGroup}"/>
+                        <ComboBoxItem Content="Reticulum"/>
+                        <ComboBoxItem Content="{DynamicResource Tools.MessageGroup}"/>
+                        <ComboBoxItem Content="{DynamicResource Tools.GpsGroup}"/>
+                        <ComboBoxItem Content="{DynamicResource Tools.RouteGroup}"/>
+                        <ComboBoxItem Content="{DynamicResource Tools.DisplayGroup}"/>
+                        <ComboBoxItem Content="{DynamicResource Tools.NetworkGroup}"/>
+                        <ComboBoxItem Content="{DynamicResource Tools.OtherGroup}"/>
+                    </ComboBox>
+                    <TextBox Grid.Column="1" Text="{Binding Filter}" Watermark="{DynamicResource Tools.Filter}"/>
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Row}" Height="248">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SettingRow">
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="{Binding Label}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Field.Key}" Foreground="{DynamicResource TextDim}" FontSize="11"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel Grid.Column="1" Spacing="8">
+                        <TextBlock Text="{Binding Row.Label}" FontWeight="Bold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Selected.Type}" Foreground="{DynamicResource TextDim}"/>
+                        <ToggleSwitch IsVisible="{Binding UseToggle}" IsChecked="{Binding Toggle}" IsEnabled="{Binding Editable}"/>
+                        <ComboBox IsVisible="{Binding UseChoices}" ItemsSource="{Binding Row.Options}" SelectedItem="{Binding Choice}" IsEnabled="{Binding Editable}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:SettingChoice"><TextBlock Text="{Binding Label}"/></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBox IsVisible="{Binding UseText}" Text="{Binding Value}" PasswordChar="{Binding Mask}" IsReadOnly="{Binding !Editable}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Row.Help}" TextWrapping="Wrap" Foreground="{DynamicResource TextDim}"/>
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Content="{DynamicResource Tools.Review}" Command="{Binding ReviewCommand}"/>
+                    <Button Content="{DynamicResource Tools.Apply}" Command="{Binding CommitCommand}" IsVisible="{Binding Reviewing}"/>
+                </StackPanel>
+            </StackPanel>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
+        </StackPanel>
+    </Border>
+</UserControl>

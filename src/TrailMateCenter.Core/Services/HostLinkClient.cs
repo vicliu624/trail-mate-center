@@ -55,7 +55,16 @@ public sealed class HostLinkClient : IAsyncDisposable
         _transportFactory = transportFactory ?? CreateTransport;
         _codec.DecodeError += OnDecodeError;
         _codec.RawFrameDecoded += OnRawFrameDecoded;
-        _stateMachine.StateChanged += (_, args) => ConnectionStateChanged?.Invoke(this, args);
+        _stateMachine.StateChanged += (_, args) =>
+        {
+            Management?.Stop();
+            Management = null;
+            if (args.NewState == ConnectionState.Ready && _transport is { } transport &&
+                DeviceInfo?.Capabilities.CapabilitiesMask.HasFlag(HostLinkCapabilities.CapManagement) == true)
+                Management = new ManagementSession((payload, token) =>
+                    ExchangeManagementAsync(transport, payload, token), _cts!.Token);
+            ConnectionStateChanged?.Invoke(this, args);
+        };
     }
 
     public event EventHandler<(ConnectionState OldState, ConnectionState NewState, string? Reason)>? ConnectionStateChanged;
@@ -74,8 +83,35 @@ public sealed class HostLinkClient : IAsyncDisposable
     public event EventHandler? TeamContextChanged;
 
     public ConnectionState ConnectionState => _stateMachine.State;
+    public string? ApplicationPort => (_endpoint as SerialEndpoint)?.PortName;
     public string? LastError => _stateMachine.LastError;
     public DeviceInfo? DeviceInfo { get; private set; }
+    private event Action<HostLinkFrame>? ManagementResponse;
+    public ManagementSession? Management { get; private set; }
+
+    public Task<ManagementCapabilities> ReadManagementCapabilitiesAsync(CancellationToken token) =>
+        Management?.DiscoverAsync(token) ?? Task.FromException<ManagementCapabilities>(
+            new NotSupportedException("HostLink Management"));
+
+    private async Task<byte[]> ExchangeManagementAsync(IHostLinkTransport transport, byte[] payload, CancellationToken token)
+    {
+        var frame = new HostLinkFrame(HostLinkFrameType.ManagementRequest, _requests.NextSeq(), payload);
+        var reply = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Receive(HostLinkFrame response)
+        {
+            if (response.Seq == frame.Seq && response.Payload.Span.StartsWith(payload.AsSpan(0, 38)))
+                reply.TrySetResult(response.Payload.ToArray());
+        }
+        ManagementResponse += Receive;
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            // Management payloads can contain credentials. Keep them out of raw capture.
+            await transport.WriteAsync(HostLinkCodec.Encode(frame), token);
+            return await reply.Task.WaitAsync(TimeSpan.FromSeconds(10), token);
+        }
+        finally { ManagementResponse -= Receive; }
+    }
     public bool HasTeamContext
     {
         get
@@ -678,6 +714,9 @@ public sealed class HostLinkClient : IAsyncDisposable
         Debug.WriteLine($"[HostLink] RX frame type={frame.Type} seq={frame.Seq} len={frame.Payload.Length}");
         switch (frame.Type)
         {
+            case HostLinkFrameType.ManagementResponse:
+                ManagementResponse?.Invoke(frame);
+                break;
             case HostLinkFrameType.HelloAck:
                 var info = HostLinkSerializer.ParseHelloAck(frame.Payload.Span);
                 DeviceInfo = info;
@@ -1113,6 +1152,9 @@ public sealed class HostLinkClient : IAsyncDisposable
 
     private void OnRawFrameDecoded(object? sender, HostLinkRawFrameData data)
     {
+        if (data.Frame.Length >= 4 && (HostLinkFrameType)data.Frame[3] is
+            HostLinkFrameType.ManagementRequest or HostLinkFrameType.ManagementResponse or HostLinkFrameType.ManagementEvent)
+            return;
         _sessionStore.AddRawFrame(new RawFrameRecord(
             DateTimeOffset.UtcNow,
             RawFrameDirection.Rx,

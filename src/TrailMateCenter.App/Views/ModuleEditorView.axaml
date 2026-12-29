@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             x:Class="TrailMateCenter.Views.ModuleEditorView" x:DataType="vm:ModuleEditorViewModel">
+    <Expander Header="{DynamicResource Tools.ModuleTitle}" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="10">
+            <TextBlock Text="{DynamicResource Tools.ModuleHelp}" TextWrapping="Wrap"/>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBox Text="{Binding Filter}" Watermark="{DynamicResource Tools.Filter}"/>
+                <TextBlock Grid.Column="1" Text="{Binding Size}" VerticalAlignment="Center" FontWeight="Bold"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" Height="260">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:CompileBindings="False">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{Binding Label}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Path}" FontSize="11" Foreground="{DynamicResource TextDim}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Column="1" Spacing="8">
+                    <TextBlock Text="{Binding Selected.Label}" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Help}" TextWrapping="Wrap" Foreground="{DynamicResource TextDim}"/>
+                    <ToggleSwitch IsVisible="{Binding ShowToggle}" IsEnabled="{Binding CanSet}" IsChecked="{Binding Toggle}"/>
+                    <ComboBox HorizontalAlignment="Stretch" IsEnabled="{Binding CanSet}" IsVisible="{Binding ShowChoices}"
+                              ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBox IsVisible="{Binding ShowInput}" IsReadOnly="{Binding !CanSet}" PasswordChar="{Binding Mask}" Text="{Binding Input}" TextWrapping="Wrap"/>
+                    <Button Content="{DynamicResource Tools.ModuleSet}" IsVisible="{Binding CanSet}" Command="{Binding StageCommand}" CommandParameter="set"/>
+                    <Button Content="{DynamicResource Tools.AddRow}" IsVisible="{Binding Selected.CanAdd, FallbackValue=False}" Command="{Binding StageCommand}" CommandParameter="add"/>
+                    <StackPanel IsVisible="{Binding Selected.CanRemove, FallbackValue=False}" Spacing="6">
+                        <CheckBox IsChecked="{Binding ConfirmRemove}" Content="{DynamicResource Tools.ModuleRemove}"/>
+                        <Button Content="{DynamicResource Tools.RemoveRow}" IsEnabled="{Binding ConfirmRemove}" Command="{Binding StageCommand}" CommandParameter="remove"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource Accent}"/>
+        </StackPanel>
+    </Expander>
+</UserControl>

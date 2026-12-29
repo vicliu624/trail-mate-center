@@ -1,0 +1,2756 @@
+[
+  {
+    "name": "mqtt",
+    "number": 1,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "MQTT",
+      "en": "MQTT"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "enabled",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "启用",
+          "en": "Enabled"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "address",
+        "number": 2,
+        "type": "STRING",
+        "cardinality": "SINGULAR",
+        "maxBytes": 63,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "服务器地址",
+          "en": "Server address"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "username",
+        "number": 3,
+        "type": "STRING",
+        "cardinality": "SINGULAR",
+        "maxBytes": 63,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "用户名",
+          "en": "Username"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "password",
+        "number": 4,
+        "type": "STRING",
+        "cardinality": "SINGULAR",
+        "maxBytes": 31,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "密码",
+          "en": "Password"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "encryption_enabled",
+        "number": 5,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "加密",
+          "en": "Encryption"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "json_enabled",
+        "number": 6,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "JSON 格式",
+          "en": "JSON format"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "tls_enabled",
+        "number": 7,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "TLS",
+          "en": "TLS"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "root",
+        "number": 8,
+        "type": "STRING",
+        "cardinality": "SINGULAR",
+        "maxBytes": 31,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "根主题",
+          "en": "Root topic"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "proxy_to_client_enabled",
+        "number": 9,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "通过客户端代理",
+          "en": "Proxy through client"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "map_reporting_enabled",
+        "number": 10,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "地图上报",
+          "en": "Map reporting"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "map_report_settings",
+        "number": 11,
+        "type": "MESSAGE",
+        "cardinality": "OPTIONAL",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "地图上报参数",
+          "en": "Map report settings"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": [
+          {
+            "name": "publish_interval_secs",
+            "number": 1,
+            "type": "UINT32",
+            "cardinality": "SINGULAR",
+            "max": 4294967295,
+            "visible": true,
+            "labels": {
+              "zh-Hans": "发布间隔（秒）",
+              "en": "Publish interval (seconds)"
+            },
+            "unit": "seconds",
+            "precision": false,
+            "choices": {
+              "zh-Hans": [],
+              "en": []
+            },
+            "children": []
+          },
+          {
+            "name": "position_precision",
+            "number": 2,
+            "type": "UINT32",
+            "cardinality": "SINGULAR",
+            "max": 4294967295,
+            "visible": true,
+            "labels": {
+              "zh-Hans": "位置精度（位）",
+              "en": "Position precision (bits)"
+            },
+            "precision": true,
+            "choices": {
+              "zh-Hans": [
+                {
+                  "value": 0,
+                  "label": "协议原始零值 · 保留"
+                },
+                {
+                  "value": 10,
+                  "label": "约 23.3公里 · 10 位"
+                },
+                {
+                  "value": 11,
+                  "label": "约 11.7公里 · 11 位"
+                },
+                {
+                  "value": 12,
+                  "label": "约 5.8公里 · 12 位"
+                },
+                {
+                  "value": 13,
+                  "label": "约 2.9公里 · 13 位"
+                },
+                {
+                  "value": 14,
+                  "label": "约 1.5公里 · 14 位"
+                },
+                {
+                  "value": 15,
+                  "label": "约 729米 · 15 位"
+                },
+                {
+                  "value": 16,
+                  "label": "约 364米 · 16 位"
+                },
+                {
+                  "value": 17,
+                  "label": "约 182米 · 17 位"
+                },
+                {
+                  "value": 18,
+                  "label": "约 91米 · 18 位"
+                },
+                {
+                  "value": 19,
+                  "label": "约 45米 · 19 位"
+                },
+                {
+                  "value": 32,
+                  "label": "协议定义：完整精度"
+                }
+              ],
+              "en": [
+                {
+                  "value": 0,
+                  "label": "Raw protocol zero · retained"
+                },
+                {
+                  "value": 10,
+                  "label": "Approx. 23.3 km · 10 bits"
+                },
+                {
+                  "value": 11,
+                  "label": "Approx. 11.7 km · 11 bits"
+                },
+                {
+                  "value": 12,
+                  "label": "Approx. 5.8 km · 12 bits"
+                },
+                {
+                  "value": 13,
+                  "label": "Approx. 2.9 km · 13 bits"
+                },
+                {
+                  "value": 14,
+                  "label": "Approx. 1.5 km · 14 bits"
+                },
+                {
+                  "value": 15,
+                  "label": "Approx. 729 m · 15 bits"
+                },
+                {
+                  "value": 16,
+                  "label": "Approx. 364 m · 16 bits"
+                },
+                {
+                  "value": 17,
+                  "label": "Approx. 182 m · 17 bits"
+                },
+                {
+                  "value": 18,
+                  "label": "Approx. 91 m · 18 bits"
+                },
+                {
+                  "value": 19,
+                  "label": "Approx. 45 m · 19 bits"
+                },
+                {
+                  "value": 32,
+                  "label": "Protocol: full precision"
+                }
+              ]
+            },
+            "children": []
+          },
+          {
+            "name": "should_report_location",
+            "number": 3,
+            "type": "BOOL",
+            "cardinality": "SINGULAR",
+            "visible": true,
+            "labels": {
+              "zh-Hans": "上报位置",
+              "en": "Report location"
+            },
+            "precision": false,
+            "choices": {
+              "zh-Hans": [],
+              "en": []
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "serial",
+    "number": 2,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "串口",
+      "en": "Serial interface"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "enabled",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "启用",
+          "en": "Enabled"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "echo",
+        "number": 2,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "回显",
+          "en": "Echo"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "rxd",
+        "number": 3,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "接收 GPIO",
+          "en": "RX GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "txd",
+        "number": 4,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "发送 GPIO",
+          "en": "TX GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "baud",
+        "number": 5,
+        "type": "UENUM",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "波特率",
+          "en": "Baud rate"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [
+            {
+              "value": 0,
+              "label": "默认波特率"
+            },
+            {
+              "value": 1,
+              "label": "110"
+            },
+            {
+              "value": 2,
+              "label": "300"
+            },
+            {
+              "value": 3,
+              "label": "600"
+            },
+            {
+              "value": 4,
+              "label": "1200"
+            },
+            {
+              "value": 5,
+              "label": "2400"
+            },
+            {
+              "value": 6,
+              "label": "4800"
+            },
+            {
+              "value": 7,
+              "label": "9600"
+            },
+            {
+              "value": 8,
+              "label": "19200"
+            },
+            {
+              "value": 9,
+              "label": "38400"
+            },
+            {
+              "value": 10,
+              "label": "57600"
+            },
+            {
+              "value": 11,
+              "label": "115200"
+            },
+            {
+              "value": 12,
+              "label": "230400"
+            },
+            {
+              "value": 13,
+              "label": "460800"
+            },
+            {
+              "value": 14,
+              "label": "576000"
+            },
+            {
+              "value": 15,
+              "label": "921600"
+            }
+          ],
+          "en": [
+            {
+              "value": 0,
+              "label": "Default baud rate"
+            },
+            {
+              "value": 1,
+              "label": "110"
+            },
+            {
+              "value": 2,
+              "label": "300"
+            },
+            {
+              "value": 3,
+              "label": "600"
+            },
+            {
+              "value": 4,
+              "label": "1200"
+            },
+            {
+              "value": 5,
+              "label": "2400"
+            },
+            {
+              "value": 6,
+              "label": "4800"
+            },
+            {
+              "value": 7,
+              "label": "9600"
+            },
+            {
+              "value": 8,
+              "label": "19200"
+            },
+            {
+              "value": 9,
+              "label": "38400"
+            },
+            {
+              "value": 10,
+              "label": "57600"
+            },
+            {
+              "value": 11,
+              "label": "115200"
+            },
+            {
+              "value": 12,
+              "label": "230400"
+            },
+            {
+              "value": 13,
+              "label": "460800"
+            },
+            {
+              "value": 14,
+              "label": "576000"
+            },
+            {
+              "value": 15,
+              "label": "921600"
+            }
+          ]
+        },
+        "children": []
+      },
+      {
+        "name": "timeout",
+        "number": 6,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "超时",
+          "en": "Timeout"
+        },
+        "unit": "milliseconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "mode",
+        "number": 7,
+        "type": "UENUM",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "串口模式",
+          "en": "Serial mode"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [
+            {
+              "value": 0,
+              "label": "默认"
+            },
+            {
+              "value": 1,
+              "label": "简单模式"
+            },
+            {
+              "value": 2,
+              "label": "Protobuf"
+            },
+            {
+              "value": 3,
+              "label": "文本消息"
+            },
+            {
+              "value": 4,
+              "label": "NMEA"
+            },
+            {
+              "value": 5,
+              "label": "CalTopo"
+            },
+            {
+              "value": 6,
+              "label": "WS85"
+            },
+            {
+              "value": 7,
+              "label": "VE.Direct"
+            },
+            {
+              "value": 8,
+              "label": "MS 配置"
+            }
+          ],
+          "en": [
+            {
+              "value": 0,
+              "label": "Default"
+            },
+            {
+              "value": 1,
+              "label": "Simple"
+            },
+            {
+              "value": 2,
+              "label": "Protobuf"
+            },
+            {
+              "value": 3,
+              "label": "Text messages"
+            },
+            {
+              "value": 4,
+              "label": "NMEA"
+            },
+            {
+              "value": 5,
+              "label": "CalTopo"
+            },
+            {
+              "value": 6,
+              "label": "WS85"
+            },
+            {
+              "value": 7,
+              "label": "VE.Direct"
+            },
+            {
+              "value": 8,
+              "label": "MS configuration"
+            }
+          ]
+        },
+        "children": []
+      },
+      {
+        "name": "override_console_serial_port",
+        "number": 8,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "覆盖控制台串口",
+          "en": "Override console serial port"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "name": "external_notification",
+    "number": 3,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "外部通知",
+      "en": "External notifications"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "enabled",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "启用",
+          "en": "Enabled"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "output_ms",
+        "number": 2,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "输出持续时间（毫秒）",
+          "en": "Output duration (milliseconds)"
+        },
+        "unit": "milliseconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "output",
+        "number": 3,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "输出 GPIO",
+          "en": "Output GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "active",
+        "number": 4,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "有效电平",
+          "en": "Active level"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "alert_message",
+        "number": 5,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "消息提醒",
+          "en": "Message alert"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "alert_bell",
+        "number": 6,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "铃声提醒",
+          "en": "Bell alert"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "use_pwm",
+        "number": 7,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "PWM 输出",
+          "en": "PWM output"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "output_vibra",
+        "number": 8,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "振动 GPIO",
+          "en": "Vibration GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "output_buzzer",
+        "number": 9,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "蜂鸣器 GPIO",
+          "en": "Buzzer GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "alert_message_vibra",
+        "number": 10,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "消息振动",
+          "en": "Vibrate on message"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "alert_message_buzzer",
+        "number": 11,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "消息蜂鸣",
+          "en": "Buzz on message"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "alert_bell_vibra",
+        "number": 12,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "铃声振动",
+          "en": "Vibrate on bell"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "alert_bell_buzzer",
+        "number": 13,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "铃声蜂鸣",
+          "en": "Buzz on bell"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "nag_timeout",
+        "number": 14,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 65535,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "重复提醒超时",
+          "en": "Repeat alert timeout"
+        },
+        "unit": "seconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "use_i2s_as_buzzer",
+        "number": 15,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "使用 I²S 蜂鸣器",
+          "en": "Use I²S buzzer"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "name": "store_forward",
+    "number": 4,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "存储转发",
+      "en": "Store and forward"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "enabled",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "启用",
+          "en": "Enabled"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "heartbeat",
+        "number": 2,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "心跳",
+          "en": "Heartbeat"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "records",
+        "number": 3,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "记录容量",
+          "en": "Record capacity"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "history_return_max",
+        "number": 4,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "历史返回条数上限",
+          "en": "Maximum history records returned"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "history_return_window",
+        "number": 5,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "历史返回窗口",
+          "en": "History return window"
+        },
+        "unit": "minutes",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "is_server",
+        "number": 6,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "服务器角色",
+          "en": "Server role"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "name": "range_test",
+    "number": 5,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "距离测试",
+      "en": "Range test"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "enabled",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "启用",
+          "en": "Enabled"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "sender",
+        "number": 2,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "测试消息发送间隔",
+          "en": "Test-message send interval"
+        },
+        "unit": "seconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "save",
+        "number": 3,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "保存测试结果",
+          "en": "Save test results"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "clear_on_reboot",
+        "number": 4,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "重启时清空",
+          "en": "Clear on reboot"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "name": "telemetry",
+    "number": 6,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "遥测",
+      "en": "Telemetry"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "device_update_interval",
+        "number": 1,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "设备更新间隔",
+          "en": "Device update interval"
+        },
+        "unit": "seconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "environment_update_interval",
+        "number": 2,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "环境更新间隔",
+          "en": "Environment update interval"
+        },
+        "unit": "seconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "environment_measurement_enabled",
+        "number": 3,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "环境测量",
+          "en": "Environment measurement"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "environment_screen_enabled",
+        "number": 4,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "环境页面",
+          "en": "Environment screen"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "environment_display_fahrenheit",
+        "number": 5,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "显示华氏温度",
+          "en": "Display Fahrenheit"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "air_quality_enabled",
+        "number": 6,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "空气质量测量",
+          "en": "Air quality measurement"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "air_quality_interval",
+        "number": 7,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "空气质量更新间隔",
+          "en": "Air quality update interval"
+        },
+        "unit": "seconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "power_measurement_enabled",
+        "number": 8,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "电源测量",
+          "en": "Power measurement"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "power_update_interval",
+        "number": 9,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "电源更新间隔",
+          "en": "Power update interval"
+        },
+        "unit": "seconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "power_screen_enabled",
+        "number": 10,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "电源页面",
+          "en": "Power screen"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "health_measurement_enabled",
+        "number": 11,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "健康测量",
+          "en": "Health measurement"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "health_update_interval",
+        "number": 12,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "健康更新间隔",
+          "en": "Health update interval"
+        },
+        "unit": "seconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "health_screen_enabled",
+        "number": 13,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "健康页面",
+          "en": "Health screen"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "device_telemetry_enabled",
+        "number": 14,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "设备遥测",
+          "en": "Device telemetry"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "name": "canned_message",
+    "number": 7,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "预设消息",
+      "en": "Canned messages"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "rotary1_enabled",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "旋钮输入",
+          "en": "Rotary encoder input"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "inputbroker_pin_a",
+        "number": 2,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "输入 GPIO A",
+          "en": "Input GPIO A"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "inputbroker_pin_b",
+        "number": 3,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "输入 GPIO B",
+          "en": "Input GPIO B"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "inputbroker_pin_press",
+        "number": 4,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "按压输入 GPIO",
+          "en": "Press input GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "inputbroker_event_cw",
+        "number": 5,
+        "type": "UENUM",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "顺时针动作",
+          "en": "Clockwise action"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [
+            {
+              "value": 0,
+              "label": "无"
+            },
+            {
+              "value": 17,
+              "label": "上"
+            },
+            {
+              "value": 18,
+              "label": "下"
+            },
+            {
+              "value": 19,
+              "label": "左"
+            },
+            {
+              "value": 20,
+              "label": "右"
+            },
+            {
+              "value": 10,
+              "label": "选择"
+            },
+            {
+              "value": 27,
+              "label": "返回"
+            },
+            {
+              "value": 24,
+              "label": "取消"
+            }
+          ],
+          "en": [
+            {
+              "value": 0,
+              "label": "None"
+            },
+            {
+              "value": 17,
+              "label": "Up"
+            },
+            {
+              "value": 18,
+              "label": "Down"
+            },
+            {
+              "value": 19,
+              "label": "Left"
+            },
+            {
+              "value": 20,
+              "label": "Right"
+            },
+            {
+              "value": 10,
+              "label": "Select"
+            },
+            {
+              "value": 27,
+              "label": "Back"
+            },
+            {
+              "value": 24,
+              "label": "Cancel"
+            }
+          ]
+        },
+        "children": []
+      },
+      {
+        "name": "inputbroker_event_ccw",
+        "number": 6,
+        "type": "UENUM",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "逆时针动作",
+          "en": "Counterclockwise action"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [
+            {
+              "value": 0,
+              "label": "无"
+            },
+            {
+              "value": 17,
+              "label": "上"
+            },
+            {
+              "value": 18,
+              "label": "下"
+            },
+            {
+              "value": 19,
+              "label": "左"
+            },
+            {
+              "value": 20,
+              "label": "右"
+            },
+            {
+              "value": 10,
+              "label": "选择"
+            },
+            {
+              "value": 27,
+              "label": "返回"
+            },
+            {
+              "value": 24,
+              "label": "取消"
+            }
+          ],
+          "en": [
+            {
+              "value": 0,
+              "label": "None"
+            },
+            {
+              "value": 17,
+              "label": "Up"
+            },
+            {
+              "value": 18,
+              "label": "Down"
+            },
+            {
+              "value": 19,
+              "label": "Left"
+            },
+            {
+              "value": 20,
+              "label": "Right"
+            },
+            {
+              "value": 10,
+              "label": "Select"
+            },
+            {
+              "value": 27,
+              "label": "Back"
+            },
+            {
+              "value": 24,
+              "label": "Cancel"
+            }
+          ]
+        },
+        "children": []
+      },
+      {
+        "name": "inputbroker_event_press",
+        "number": 7,
+        "type": "UENUM",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "按压动作",
+          "en": "Press action"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [
+            {
+              "value": 0,
+              "label": "无"
+            },
+            {
+              "value": 17,
+              "label": "上"
+            },
+            {
+              "value": 18,
+              "label": "下"
+            },
+            {
+              "value": 19,
+              "label": "左"
+            },
+            {
+              "value": 20,
+              "label": "右"
+            },
+            {
+              "value": 10,
+              "label": "选择"
+            },
+            {
+              "value": 27,
+              "label": "返回"
+            },
+            {
+              "value": 24,
+              "label": "取消"
+            }
+          ],
+          "en": [
+            {
+              "value": 0,
+              "label": "None"
+            },
+            {
+              "value": 17,
+              "label": "Up"
+            },
+            {
+              "value": 18,
+              "label": "Down"
+            },
+            {
+              "value": 19,
+              "label": "Left"
+            },
+            {
+              "value": 20,
+              "label": "Right"
+            },
+            {
+              "value": 10,
+              "label": "Select"
+            },
+            {
+              "value": 27,
+              "label": "Back"
+            },
+            {
+              "value": 24,
+              "label": "Cancel"
+            }
+          ]
+        },
+        "children": []
+      },
+      {
+        "name": "updown1_enabled",
+        "number": 8,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "上下按键输入",
+          "en": "Up/down input"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "enabled",
+        "number": 9,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "启用",
+          "en": "Enabled"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "allow_input_source",
+        "number": 10,
+        "type": "STRING",
+        "cardinality": "SINGULAR",
+        "maxBytes": 15,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "允许的输入源",
+          "en": "Allowed input source"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "send_bell",
+        "number": 11,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "发送铃声",
+          "en": "Send bell"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "name": "version",
+    "number": 8,
+    "type": "UINT32",
+    "cardinality": "SINGULAR",
+    "max": 4294967295,
+    "readOnly": true,
+    "visible": true,
+    "labels": {
+      "zh-Hans": "内部版本",
+      "en": "Internal version"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": []
+  },
+  {
+    "name": "audio",
+    "number": 9,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "音频",
+      "en": "Audio"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "codec2_enabled",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "Codec2 音频",
+          "en": "Codec2 audio"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "ptt_pin",
+        "number": 2,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "PTT GPIO",
+          "en": "PTT GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "bitrate",
+        "number": 3,
+        "type": "UENUM",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "Codec2 码率",
+          "en": "Codec2 bitrate"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [
+            {
+              "value": 0,
+              "label": "默认码率"
+            },
+            {
+              "value": 1,
+              "label": "3200"
+            },
+            {
+              "value": 2,
+              "label": "2400"
+            },
+            {
+              "value": 3,
+              "label": "1600"
+            },
+            {
+              "value": 4,
+              "label": "1400"
+            },
+            {
+              "value": 5,
+              "label": "1300"
+            },
+            {
+              "value": 6,
+              "label": "1200"
+            },
+            {
+              "value": 7,
+              "label": "700"
+            },
+            {
+              "value": 8,
+              "label": "700B"
+            }
+          ],
+          "en": [
+            {
+              "value": 0,
+              "label": "Default bitrate"
+            },
+            {
+              "value": 1,
+              "label": "3200"
+            },
+            {
+              "value": 2,
+              "label": "2400"
+            },
+            {
+              "value": 3,
+              "label": "1600"
+            },
+            {
+              "value": 4,
+              "label": "1400"
+            },
+            {
+              "value": 5,
+              "label": "1300"
+            },
+            {
+              "value": 6,
+              "label": "1200"
+            },
+            {
+              "value": 7,
+              "label": "700"
+            },
+            {
+              "value": 8,
+              "label": "700B"
+            }
+          ]
+        },
+        "children": []
+      },
+      {
+        "name": "i2s_ws",
+        "number": 4,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "I²S WS GPIO",
+          "en": "I²S WS GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "i2s_sd",
+        "number": 5,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "I²S SD GPIO",
+          "en": "I²S SD GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "i2s_din",
+        "number": 6,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "I²S DIN GPIO",
+          "en": "I²S DIN GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "i2s_sck",
+        "number": 7,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "I²S SCK GPIO",
+          "en": "I²S SCK GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "name": "remote_hardware",
+    "number": 10,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "远程硬件",
+      "en": "Remote hardware"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "enabled",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "启用",
+          "en": "Enabled"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "allow_undefined_pin_access",
+        "number": 2,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "允许访问未定义 GPIO",
+          "en": "Allow undefined GPIO access"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "available_pins",
+        "number": 3,
+        "type": "MESSAGE",
+        "cardinality": "REPEATED",
+        "maxCount": 4,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "可用 GPIO 条目",
+          "en": "Available GPIO entries"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": [
+          {
+            "name": "gpio_pin",
+            "number": 1,
+            "type": "UINT32",
+            "cardinality": "SINGULAR",
+            "max": 255,
+            "visible": true,
+            "labels": {
+              "zh-Hans": "GPIO 编号",
+              "en": "GPIO number"
+            },
+            "precision": false,
+            "choices": {
+              "zh-Hans": [],
+              "en": []
+            },
+            "children": []
+          },
+          {
+            "name": "name",
+            "number": 2,
+            "type": "STRING",
+            "cardinality": "SINGULAR",
+            "maxBytes": 14,
+            "visible": true,
+            "labels": {
+              "zh-Hans": "名称",
+              "en": "Name"
+            },
+            "precision": false,
+            "choices": {
+              "zh-Hans": [],
+              "en": []
+            },
+            "children": []
+          },
+          {
+            "name": "type",
+            "number": 3,
+            "type": "UENUM",
+            "cardinality": "SINGULAR",
+            "visible": true,
+            "labels": {
+              "zh-Hans": "GPIO 操作",
+              "en": "GPIO operation"
+            },
+            "precision": false,
+            "choices": {
+              "zh-Hans": [
+                {
+                  "value": 0,
+                  "label": "未指定"
+                },
+                {
+                  "value": 1,
+                  "label": "数字读取"
+                },
+                {
+                  "value": 2,
+                  "label": "数字写入"
+                }
+              ],
+              "en": [
+                {
+                  "value": 0,
+                  "label": "Unspecified"
+                },
+                {
+                  "value": 1,
+                  "label": "Digital read"
+                },
+                {
+                  "value": 2,
+                  "label": "Digital write"
+                }
+              ]
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "neighbor_info",
+    "number": 11,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "邻居信息",
+      "en": "Neighbor information"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "enabled",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "启用",
+          "en": "Enabled"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "update_interval",
+        "number": 2,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "更新间隔",
+          "en": "Update interval"
+        },
+        "unit": "seconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "transmit_over_lora",
+        "number": 3,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "通过 LoRa 发送",
+          "en": "Transmit over LoRa"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "name": "ambient_lighting",
+    "number": 12,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "氛围灯",
+      "en": "Ambient lighting"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "led_state",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "LED 状态",
+          "en": "LED state"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "current",
+        "number": 2,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "LED 电流",
+          "en": "LED current"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "red",
+        "number": 3,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "红色",
+          "en": "Red"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "green",
+        "number": 4,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "绿色",
+          "en": "Green"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "blue",
+        "number": 5,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "蓝色",
+          "en": "Blue"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "name": "detection_sensor",
+    "number": 13,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "检测传感器",
+      "en": "Detection sensor"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "enabled",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "启用",
+          "en": "Enabled"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "minimum_broadcast_secs",
+        "number": 2,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "广播最小间隔（秒）",
+          "en": "Minimum broadcast interval (seconds)"
+        },
+        "unit": "seconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "state_broadcast_secs",
+        "number": 3,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "状态广播间隔（秒）",
+          "en": "State broadcast interval (seconds)"
+        },
+        "unit": "seconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "send_bell",
+        "number": 4,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "发送铃声",
+          "en": "Send bell"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "name",
+        "number": 5,
+        "type": "STRING",
+        "cardinality": "SINGULAR",
+        "maxBytes": 19,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "名称",
+          "en": "Name"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "monitor_pin",
+        "number": 6,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 255,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "监测 GPIO",
+          "en": "Monitor GPIO"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "detection_trigger_type",
+        "number": 7,
+        "type": "UENUM",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "触发类型",
+          "en": "Trigger type"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [
+            {
+              "value": 0,
+              "label": "低电平"
+            },
+            {
+              "value": 1,
+              "label": "高电平"
+            },
+            {
+              "value": 2,
+              "label": "下降沿"
+            },
+            {
+              "value": 3,
+              "label": "上升沿"
+            },
+            {
+              "value": 4,
+              "label": "双边沿 · 低电平有效"
+            },
+            {
+              "value": 5,
+              "label": "双边沿 · 高电平有效"
+            }
+          ],
+          "en": [
+            {
+              "value": 0,
+              "label": "Low level"
+            },
+            {
+              "value": 1,
+              "label": "High level"
+            },
+            {
+              "value": 2,
+              "label": "Falling edge"
+            },
+            {
+              "value": 3,
+              "label": "Rising edge"
+            },
+            {
+              "value": 4,
+              "label": "Either edge · active low"
+            },
+            {
+              "value": 5,
+              "label": "Either edge · active high"
+            }
+          ]
+        },
+        "children": []
+      },
+      {
+        "name": "use_pullup",
+        "number": 8,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "上拉电阻",
+          "en": "Pull-up resistor"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      }
+    ]
+  },
+  {
+    "name": "paxcounter",
+    "number": 14,
+    "type": "MESSAGE",
+    "cardinality": "OPTIONAL",
+    "visible": true,
+    "labels": {
+      "zh-Hans": "人流计数",
+      "en": "People counter"
+    },
+    "precision": false,
+    "choices": {
+      "zh-Hans": [],
+      "en": []
+    },
+    "children": [
+      {
+        "name": "enabled",
+        "number": 1,
+        "type": "BOOL",
+        "cardinality": "SINGULAR",
+        "visible": true,
+        "labels": {
+          "zh-Hans": "启用",
+          "en": "Enabled"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "paxcounter_update_interval",
+        "number": 2,
+        "type": "UINT32",
+        "cardinality": "SINGULAR",
+        "max": 4294967295,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "计数更新间隔",
+          "en": "Counter update interval"
+        },
+        "unit": "seconds",
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "wifi_threshold",
+        "number": 3,
+        "type": "INT32",
+        "cardinality": "SINGULAR",
+        "min": -2147483648,
+        "max": 2147483647,
+        "visible": true,
+        "labels": {
+          "zh-Hans": "Wi-Fi RSSI 阈值",
+          "en": "Wi-Fi RSSI threshold"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      },
+      {
+        "name": "ble_threshold",
+        "number": 4,
+        "type": "INT32",
+        "cardinality": "SINGULAR",
+        "min": -2147483648,
+        "max": 2147483647,
+        "visible": false,
+        "labels": {
+          "zh-Hans": "ble_threshold",
+          "en": "ble_threshold"
+        },
+        "precision": false,
+        "choices": {
+          "zh-Hans": [],
+          "en": []
+        },
+        "children": []
+      }
+    ]
+  }
+]

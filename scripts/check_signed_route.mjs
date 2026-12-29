@@ -1,0 +1,16 @@
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+const site = pathToFileURL(resolve(process.argv[2]||'../trail-mate/site')+'/');
+const {readTrackPackageArchive}=await import(new URL('tracks/src/package-archive.js',site));
+const file = new Uint8Array(await readFile('.scratch/center-signed.zip'));
+const {verified,complete,payload}=await readTrackPackageArchive(file);
+assert.equal(complete,true);
+assert.equal(verified.record[0],1);
+assert.equal(verified.record[9],'Route 山');
+assert.equal(verified.record[10],'Test');
+assert.deepEqual(verified.record[11],[1790000000,100000000,-1790000000,110000000]);
+assert.equal(verified.record[12][3],2);
+assert.match(new TextDecoder().decode(payload.kml),/179\.0000000,10\.0000000 -179\.0000000,11\.0000000/);
+console.log('Website verified local signed ZIP, original author, KML, revision and date-line bounds');

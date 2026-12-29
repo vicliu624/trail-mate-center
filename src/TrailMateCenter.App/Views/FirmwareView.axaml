@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             x:Class="TrailMateCenter.Views.FirmwareView" x:DataType="vm:FirmwareViewModel">
+    <Expander Header="{DynamicResource Tools.FwTitle}" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="10">
+            <TextBlock Text="{Binding Current}" FontWeight="Bold"/>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource Accent}"/>
+            <ProgressBar Value="{Binding Progress}" IsVisible="{Binding DownloadCommand.IsRunning}"/>
+            <Button Content="{DynamicResource Tools.Cancel}" IsVisible="{Binding DownloadCommand.IsRunning}" Command="{Binding DownloadCancelCommand}"/>
+            <Button Content="{DynamicResource Tools.Cancel}" IsVisible="{Binding CheckCommand.IsRunning}" Command="{Binding CheckCancelCommand}"/>
+            <StackPanel Spacing="10" IsEnabled="{Binding !Busy}">
+                <TextBlock Text="{DynamicResource Tools.FwSelect}" TextWrapping="Wrap"/>
+                <WrapPanel>
+                    <Button Content="{DynamicResource Tools.FwCheck}" Command="{Binding CheckCommand}" Margin="0,0,10,6"/>
+                    <ComboBox ItemsSource="{Binding Assets}" SelectedItem="{Binding Selected}" MinWidth="300" Margin="0,0,10,6">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding Label}"/></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Content="{DynamicResource Tools.FwDownload}" Command="{Binding DownloadCommand}"/>
+                </WrapPanel>
+                <TextBlock Text="{Binding ReleaseInfo}" TextWrapping="Wrap"/>
+                <StackPanel Spacing="10" IsVisible="{Binding Verified}">
+                    <TextBlock Text="{DynamicResource Tools.FwBootHelp}" TextWrapping="Wrap"/>
+                    <CheckBox Content="{DynamicResource Tools.FwBootConsent}" IsChecked="{Binding BootConsent}"/>
+                    <Button Content="{DynamicResource Tools.FwEnter}" Command="{Binding EnterCommand}" IsEnabled="{Binding BootConsent}"/>
+                    <TextBlock Text="{DynamicResource Tools.FwChoosePort}" TextWrapping="Wrap"/>
+                    <WrapPanel>
+                        <Button Content="{DynamicResource Tools.FwPorts}" Command="{Binding RefreshCommand}" Margin="0,0,10,6"/>
+                        <ComboBox ItemsSource="{Binding AvailablePorts}" SelectedItem="{Binding Port}" MinWidth="160" Margin="0,0,10,6">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:CompileBindings="False">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding PortName}"/><TextBlock Text="{Binding FriendlyName}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Content="{DynamicResource Tools.FwInspect}" Command="{Binding InspectCommand}"/>
+                    </WrapPanel>
+                    <StackPanel IsVisible="{Binding Inspected}" Spacing="8">
+                        <TextBlock Text="{Binding Rom}" FontWeight="Bold"/>
+                        <TextBlock Text="{DynamicResource Tools.FwWarning}" TextWrapping="Wrap" Foreground="{DynamicResource AccentWarn}"/>
+                        <TextBlock Text="{Binding Expected}" FontWeight="Bold"/>
+                        <TextBox Text="{Binding Confirmation}"/>
+                        <CheckBox Content="{DynamicResource Tools.FwConsent}" IsChecked="{Binding FlashConsent}"/>
+                        <Button Content="{DynamicResource Tools.FwWrite}" Command="{Binding FlashCommand}" IsEnabled="{Binding FlashConsent}"/>
+                    </StackPanel>
+                </StackPanel>
+                <Button Content="{DynamicResource Tools.FwEnd}" Command="{Binding ReleaseCommand}" IsVisible="{Binding Reserved}"/>
+            </StackPanel>
+        </StackPanel>
+    </Expander>
+</UserControl>

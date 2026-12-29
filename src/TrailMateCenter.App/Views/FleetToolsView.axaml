@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             x:Class="TrailMateCenter.Views.FleetToolsView" x:DataType="vm:DeviceSlot">
+    <Border Classes="panel" Padding="16">
+        <StackPanel Spacing="10">
+            <TextBlock FontSize="18" FontWeight="Bold" Text="{DynamicResource Tools.FleetTools}"/>
+            <TextBlock Text="{DynamicResource Tools.FleetShareHint}" TextWrapping="Wrap"/>
+            <CheckBox x:Name="Consent" Content="{DynamicResource Tools.ShareConsent}"/>
+            <StackPanel IsEnabled="{Binding #Consent.IsChecked}" Spacing="8">
+                <Button Tag="device" Click="Launch" HorizontalAlignment="Stretch">
+                    <TextBlock Text="{DynamicResource Tools.Device}" TextWrapping="Wrap"/>
+                </Button>
+                <Button Tag="tracks" Click="Launch" HorizontalAlignment="Stretch">
+                    <TextBlock Text="{DynamicResource Tools.Tracks}" TextWrapping="Wrap"/>
+                </Button>
+                <Button Tag="geocaching" Click="Launch" HorizontalAlignment="Stretch">
+                    <TextBlock Text="{DynamicResource Tools.Cache}" TextWrapping="Wrap"/>
+                </Button>
+            </StackPanel>
+            <Button Content="{DynamicResource Tools.Revoke}" Click="Revoke"/>
+            <TextBlock x:Name="Notice" TextWrapping="Wrap"/>
+        </StackPanel>
+    </Border>
+</UserControl>

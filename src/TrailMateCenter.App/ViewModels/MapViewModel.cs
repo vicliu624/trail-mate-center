@@ -999,6 +999,31 @@ public sealed class MapViewModel : INotifyPropertyChanged
         return ResolveNodeIdFromMapInfo(mapInfo);
     }
 
+    public void ShowDeviceTrack(string name, IReadOnlyList<TrackPoint[]> segments)
+    {
+        if (segments.Count is 0 or > 32) throw new InvalidDataException("Track segments: 1–32");
+        var routes = segments.Select((segment, index) =>
+        {
+            var points = segment.Select(p =>
+            {
+                var (x, y) = SphericalMercator.FromLonLat(p.Longitude, Math.Clamp(p.Latitude, -85.05112878, 85.05112878));
+                return new MPoint(x, y);
+            }).ToArray();
+            return new OfflineRoute(Guid.NewGuid().ToString("N"),
+                segments.Count == 1 ? name : $"{name} ({index + 1})", points);
+        }).ToArray();
+        lock (_gate)
+        {
+            _offlineRoutes.AddRange(routes);
+            if (_offlineRoutes.Count > 32) _offlineRoutes.RemoveRange(0, _offlineRoutes.Count - 32);
+            _selectedOfflineRouteId = routes[0].Id;
+        }
+        RefreshImportedRoutesLayer();
+        var all = segments.SelectMany(s => s).ToArray();
+        FocusOnBounds((all.Min(p => p.Longitude) - 0.001, all.Min(p => p.Latitude) - 0.001,
+            all.Max(p => p.Longitude) + 0.001, all.Max(p => p.Latitude) + 0.001));
+    }
+
     public OfflineRouteImportResult ImportOfflineRouteFromKml(string filePath)
     {
         try

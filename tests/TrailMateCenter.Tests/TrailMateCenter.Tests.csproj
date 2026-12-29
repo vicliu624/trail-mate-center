@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <None Update="Fixtures/SignedTracks.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures\OsmMultipolygons\*.osm.pbf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

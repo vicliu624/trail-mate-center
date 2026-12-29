@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             xmlns:views="using:TrailMateCenter.Views"
+             xmlns:mapsui="using:Mapsui.UI.Avalonia"
+             xmlns:c="using:Avalonia.Data.Converters"
+             x:Class="TrailMateCenter.Views.DeviceFleetView" x:DataType="vm:DeviceFleetViewModel">
+    <Grid Margin="16" RowDefinitions="Auto,Auto,*" RowSpacing="10">
+        <WrapPanel IsEnabled="{Binding !Busy}">
+            <Button Content="{DynamicResource Tools.WeavePorts}" Command="{Binding RefreshCommand}" Margin="0,0,8,4"/>
+            <ComboBox ItemsSource="{Binding Available}" SelectedItem="{Binding Port}" MinWidth="200" Margin="0,0,8,4">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:CompileBindings="False">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding PortName}"/><TextBlock Text="{Binding FriendlyName}"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Content="{DynamicResource Tools.FleetAdd}" Command="{Binding AddCommand}" Margin="0,0,8,4"
+                    IsEnabled="{Binding Port, Converter={x:Static c:ObjectConverters.IsNotNull}}"/>
+            <Button Content="{DynamicResource Tools.FleetRemove}" Command="{Binding RemoveCommand}"
+                    IsEnabled="{Binding Selected, Converter={x:Static c:ObjectConverters.IsNotNull}}"/>
+        </WrapPanel>
+        <TextBlock Grid.Row="1" Text="{Binding Notice}" TextWrapping="Wrap" Foreground="{DynamicResource Accent}"/>
+        <Grid Grid.Row="2" ColumnDefinitions="230,*" ColumnSpacing="12">
+            <ListBox ItemsSource="{Binding Devices}" SelectedItem="{Binding Selected}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DeviceSlot">
+                        <StackPanel Spacing="5" Margin="5">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="{Binding Port}" FontWeight="Bold" FontSize="16"/>
+                                <TextBlock Text="{Binding Link}" Foreground="{DynamicResource Accent}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Model}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Radio}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Gps}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Identity}" TextWrapping="Wrap" FontSize="11"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Grid.Column="1" Text="{DynamicResource Tools.FleetHint}" TextWrapping="Wrap"
+                       IsVisible="{Binding Selected, Converter={x:Static c:ObjectConverters.IsNull}}"/>
+            <ContentControl Grid.Column="1" Content="{Binding Selected}">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="vm:DeviceSlot">
+                        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="{Binding Port}" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding Identity}"/>
+                                <TextBlock Text="{Binding Link}"/>
+                            </StackPanel>
+                            <TextBlock Grid.Row="1" Text="{Binding Warning}" TextWrapping="Wrap" Foreground="{DynamicResource AccentWarn}"/>
+                            <TabControl Grid.Row="2" SelectedIndex="{Binding Page}">
+                                <TabItem Header="{DynamicResource Tools.FleetMap}">
+                                    <Grid RowDefinitions="*,160">
+                                        <mapsui:MapControl Map="{Binding Map.Map}"/>
+                                        <ListBox Grid.Row="1" ItemsSource="{Binding Nodes}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate x:CompileBindings="False">
+                                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                                        <TextBlock Text="{Binding NodeId}"/>
+                                                        <TextBlock Text="{Binding ShortName}"/>
+                                                        <TextBlock Text="{Binding LongName}"/>
+                                                        <TextBlock Text="{Binding Latitude}"/>
+                                                        <TextBlock Text="{Binding Longitude}"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </Grid>
+                                </TabItem>
+                                <TabItem Header="{DynamicResource Ui.Tab.Chat}">
+                                    <Grid RowDefinitions="Auto,*">
+                                        <ContentControl Content="{Binding Chat}" IsEnabled="{Binding Connected}">
+                                            <ContentControl.ContentTemplate>
+                                                <DataTemplate><views:ManagedChatView/></DataTemplate>
+                                            </ContentControl.ContentTemplate>
+                                        </ContentControl>
+                                        <ListBox Grid.Row="1" ItemsSource="{Binding Messages}"/>
+                                    </Grid>
+                                </TabItem>
+                                <TabItem Header="{DynamicResource Ui.Tab.Config}" IsEnabled="{Binding Connected}"
+                                         IsVisible="{Binding Settings, Converter={x:Static c:ObjectConverters.IsNotNull}}">
+                                    <ScrollViewer>
+                                        <ContentControl Content="{Binding Settings}">
+                                            <ContentControl.ContentTemplate>
+                                                <DataTemplate><views:NativeSettingsView/></DataTemplate>
+                                            </ContentControl.ContentTemplate>
+                                        </ContentControl>
+                                    </ScrollViewer>
+                                </TabItem>
+                                <TabItem Header="{DynamicResource Tools.DeviceRecords}" IsEnabled="{Binding Connected}"
+                                         IsVisible="{Binding Outdoor, Converter={x:Static c:ObjectConverters.IsNotNull}}">
+                                    <ContentControl Content="{Binding Outdoor}">
+                                        <ContentControl.ContentTemplate><DataTemplate><views:OutdoorView/></DataTemplate></ContentControl.ContentTemplate>
+                                    </ContentControl>
+                                </TabItem>
+                                <TabItem Header="{DynamicResource Tools.CacheTitle}" IsEnabled="{Binding Connected}"
+                                         IsVisible="{Binding Caches, Converter={x:Static c:ObjectConverters.IsNotNull}}">
+                                    <ContentControl Content="{Binding Caches}">
+                                        <ContentControl.ContentTemplate><DataTemplate><views:GeocacheView/></DataTemplate></ContentControl.ContentTemplate>
+                                    </ContentControl>
+                                </TabItem>
+                                <TabItem Header="{DynamicResource Tools.FleetTools}" IsEnabled="{Binding Connected}"
+                                         IsVisible="{Binding Session, Converter={x:Static c:ObjectConverters.IsNotNull}}">
+                                    <ScrollViewer>
+                                        <StackPanel Spacing="14">
+                                            <views:FleetToolsView/>
+                                            <ContentControl Content="{Binding Session}">
+                                                <ContentControl.ContentTemplate>
+                                                    <DataTemplate><views:AuthorIdentityView/></DataTemplate>
+                                                </ContentControl.ContentTemplate>
+                                            </ContentControl>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+                            </TabControl>
+                        </Grid>
+                    </DataTemplate>
+                </ContentControl.ContentTemplate>
+            </ContentControl>
+        </Grid>
+    </Grid>
+</UserControl>

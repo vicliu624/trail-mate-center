@@ -37,6 +37,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     private const int LogsTabIndex = 4;
     private const int EventsTabIndex = 5;
     private const int ExportTabIndex = 7;
+    private const int DeviceToolsTabIndex = 8;
     private static readonly string[] LocationMessageKeywords =
     [
         "shared their position",
@@ -174,6 +175,28 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         RefreshPortsCommand = new AsyncRelayCommand(RefreshPortsAsync);
         ConnectCommand = new AsyncRelayCommand(ConnectAsync, CanConnect);
         DisconnectCommand = new AsyncRelayCommand(DisconnectAsync, () => IsConnected);
+        Fleet = new DeviceFleetViewModel(_portEnumerator, UnavailableToFleet);
+        Fleet.ReservationsChanged += () => ConnectCommand.NotifyCanExecuteChanged();
+        Firmware = new FirmwareViewModel(_client, new AvailablePorts(_portEnumerator, ReservedForCompanion));
+        Weave = new WeaveViewModel(new AvailablePorts(_portEnumerator, Fleet.Occupied), _aprsClient,
+            port => !Firmware.Reserved && !Firmware.Writing &&
+                (_client.ConnectionState == ConnectionState.Disconnected || port != _client.ApplicationPort),
+            packet =>
+            {
+                Map.AddWaypoint(null, packet.Latitude!.Value, packet.Longitude!.Value,
+                    $"{packet.Call} · {packet.Origin}", pulseDuration: TimeSpan.FromSeconds(6));
+                SelectedTabIndex = DashboardTabIndex;
+                Map.FocusOn(packet.Latitude.Value, packet.Longitude.Value, 14);
+            });
+        Weave.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(Weave.Selected)) ConnectCommand.NotifyCanExecuteChanged();
+        };
+        Firmware.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName is nameof(Firmware.Reserved) or nameof(Firmware.Writing))
+                ConnectCommand.NotifyCanExecuteChanged();
+        };
         SendCommand = new AsyncRelayCommand(SendAsync, CanSend);
         RetryCommand = new AsyncRelayCommand(RetryAsync, CanRetry);
         QuickSendCommand = new AsyncRelayCommand(QuickSendAsync, CanQuickSend);
@@ -324,6 +347,65 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _isConnected;
+
+    [ObservableProperty]
+    private string _managementReport = string.Empty;
+
+    [ObservableProperty]
+    private NativeSettingsViewModel? _nativeSettings;
+
+    [ObservableProperty]
+    private ManagedChatViewModel? _managedChat;
+
+    [ObservableProperty]
+    private ManagementSession? _authorSession;
+
+    public WorkspaceProtocol SharedTool(string tool)
+    {
+        if (UseReplay || !IsConnected || AuthorSession is not { } session ||
+            session != _client.Management || _client.DeviceInfo is not { } info || Firmware.Reserved)
+            throw new InvalidOperationException("HostLink Management");
+        return new WorkspaceProtocol(tool, session, info);
+    }
+
+    [ObservableProperty]
+    private OutdoorViewModel? _outdoor;
+
+    [ObservableProperty]
+    private GeocacheViewModel? _geocaches;
+
+    [RelayCommand]
+    private async Task ProbeManagementAsync(CancellationToken token)
+    {
+        var loc = LocalizationService.Instance;
+        ManagementReport = "…";
+        try
+        {
+            var caps = await _client.ReadManagementCapabilitiesAsync(token);
+            var groups = caps.Operations.Order().GroupBy(op => op switch
+            {
+                0 or 3 => "Session",
+                10 => "Flash",
+                < 16 => "Identity",
+                < 32 => "Config",
+                < 48 => "Transfer",
+                < 64 => "Jobs",
+                < 80 => "Cache",
+                < 112 => "Tracks",
+                <= 118 => "Chat",
+                _ => "Other"
+            });
+            if (!token.IsCancellationRequested)
+                ManagementReport = loc.Format("Tools.Limits", caps.FrameBytes, caps.ChunkBytes, caps.Window, caps.Schema)
+                    + Environment.NewLine + string.Join(Environment.NewLine, groups.Select(group =>
+                        loc.GetString("Tools." + group.Key + "Ops") + "  " + string.Join(", ", group)));
+        }
+        catch (Exception ex) when (!token.IsCancellationRequested)
+        {
+            ManagementReport = ex is NotSupportedException ? loc.GetString("Tools.Legacy") : ex.Message;
+        }
+        catch (Exception) when (token.IsCancellationRequested) { }
+    }
 
     [ObservableProperty]
     private string _target = string.Empty;
@@ -550,6 +632,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     public IAsyncRelayCommand RefreshPortsCommand { get; }
     public IAsyncRelayCommand ConnectCommand { get; }
+    public FirmwareViewModel Firmware { get; }
+    public DeviceFleetViewModel Fleet { get; }
+    public WeaveViewModel Weave { get; }
     public IAsyncRelayCommand DisconnectCommand { get; }
     public IAsyncRelayCommand SendCommand { get; }
     public IAsyncRelayCommand RetryCommand { get; }
@@ -809,13 +894,21 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         SelectedPort = target;
     }
 
+    private bool UnavailableToFleet(string port) =>
+        Firmware.Reserved || Firmware.Writing || Firmware.Busy || port == Weave.Selected?.PortName ||
+        (_client.ConnectionState != ConnectionState.Disconnected && port == _client.ApplicationPort);
+
+    private bool ReservedForCompanion(string port) => Fleet.Occupied(port) || port == Weave.Selected?.PortName;
+
     private bool CanConnect()
     {
-        return UseReplay || SelectedPort is not null;
+        return !Firmware.Reserved && !Firmware.Writing &&
+            (UseReplay || SelectedPort is not null && !ReservedForCompanion(SelectedPort.PortName));
     }
 
     private async Task ConnectAsync()
     {
+        if (!CanConnect()) return;
         try
         {
             var options = new ConnectionOptions
@@ -3839,6 +3932,26 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     partial void OnIsConnectedChanged(bool value)
     {
+        ProbeManagementCommand.Cancel();
+        ManagementReport = string.Empty;
+        NativeSettings = value && !UseReplay && _client.Management is { } session
+            ? new NativeSettingsViewModel(session) : null;
+        ManagedChat = NativeSettings != null ? new ManagedChatViewModel(_client.Management!) : null;
+        AuthorSession = NativeSettings != null ? _client.Management : null;
+        Outdoor = AuthorSession == null ? null : new OutdoorViewModel(AuthorSession, (name, parts) =>
+        {
+            Map.ShowDeviceTrack(name, parts);
+            SelectedTabIndex = DashboardTabIndex;
+        }, Map);
+        Geocaches = AuthorSession == null ? null : new GeocacheViewModel(AuthorSession, entry =>
+        {
+            var lat = entry.LatitudeE7!.Value / 1e7;
+            var lon = entry.LongitudeE7!.Value / 1e7;
+            Map.AddWaypoint(null, lat, lon, "GC · " + entry.Name, pulseDuration: TimeSpan.FromSeconds(6));
+            SelectedTabIndex = DashboardTabIndex;
+            Map.FocusOn(lat, lon, 15);
+        }, Map);
+        if (NativeSettings != null) _ = ProbeManagementCommand.ExecuteAsync(null);
         OnPropertyChanged(nameof(HasTeams));
         OnPropertyChanged(nameof(HasNoTeams));
     }
@@ -3868,6 +3981,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     {
         Dispatcher.UIThread.Post(() =>
         {
+            Firmware.UpdateDevice();
             IsConnected = args.NewState == ConnectionState.Ready;
 
             if (args.NewState == ConnectionState.Ready && args.OldState != ConnectionState.Ready)
@@ -5110,12 +5224,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase
 
     private async Task AutoScanAsync()
     {
-        if (!AutoConnectOnDetect || UseReplay)
+        if (!AutoConnectOnDetect || UseReplay || Firmware.Reserved || SelectedTabIndex == DeviceToolsTabIndex)
             return;
 
         await RefreshPortsAsync();
 
-        if (_autoConnectBusy)
+        if (_autoConnectBusy || Firmware.Reserved || SelectedTabIndex == DeviceToolsTabIndex)
             return;
 
         if (_client.ConnectionState is ConnectionState.Connecting or ConnectionState.Handshaking or ConnectionState.Ready or ConnectionState.Reconnecting)
@@ -5125,10 +5239,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         if (now - _lastAutoConnectAttempt < TimeSpan.FromSeconds(3))
             return;
 
-        var target = Ports.FirstOrDefault(p => string.Equals(p.PortName, _lastHotplugPortName, StringComparison.OrdinalIgnoreCase))
-            ?? Ports.FirstOrDefault(p => string.Equals(p.PortName, _settings.LastPort, StringComparison.OrdinalIgnoreCase))
-            ?? SelectedPort
-            ?? Ports.FirstOrDefault();
+        var candidates = Ports.Where(p => !ReservedForCompanion(p.PortName)).ToArray();
+        var target = candidates.FirstOrDefault(p => string.Equals(p.PortName, _lastHotplugPortName, StringComparison.OrdinalIgnoreCase))
+            ?? candidates.FirstOrDefault(p => string.Equals(p.PortName, _settings.LastPort, StringComparison.OrdinalIgnoreCase))
+            ?? candidates.FirstOrDefault(p => p == SelectedPort)
+            ?? candidates.FirstOrDefault();
         if (target is null)
             return;
 

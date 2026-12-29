@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             xmlns:views="using:TrailMateCenter.Views"
+             x:Class="TrailMateCenter.Views.RouteStudioView" x:DataType="vm:OutdoorViewModel">
+    <Border Classes="panel" Padding="16" IsEnabled="{Binding !Busy}">
+        <Expander Header="{DynamicResource Tools.Studio}" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="10">
+                <TextBlock Text="{DynamicResource Tools.StudioHelp}" TextWrapping="Wrap"/>
+                <WrapPanel>
+                    <views:RouteMapButton Margin="0,0,8,6"/>
+                    <Button Command="{Binding CopyDeviceTrackCommand}" Content="{DynamicResource Tools.StudioDevice}" IsEnabled="{Binding CanMap}" Margin="0,0,8,6"/>
+                    <Button Command="{Binding CopyKmlCommand}" Content="{DynamicResource Tools.StudioKml}" IsEnabled="{Binding HasCandidate}" Margin="0,0,8,6"/>
+                    <Button Command="{Binding AppendCenterCommand}" Content="{DynamicResource Tools.StudioPoint}" Margin="0,0,8,6"/>
+                </WrapPanel>
+                <TextBox Text="{Binding RouteTitle}" Watermark="{DynamicResource Tools.StudioTitle}"/>
+                <TextBox Text="{Binding RouteDescription}" Watermark="{DynamicResource Tools.CacheDescription}" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="104"/>
+                <TextBlock Text="{DynamicResource Tools.StudioCoordinates}" TextWrapping="Wrap"/>
+                <TextBox Text="{Binding Coordinates}" AcceptsReturn="True" Height="160" MaxLength="3200000"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" Watermark="121.0123456, 31.0123456"/>
+                <WrapPanel>
+                    <Button Command="{Binding ShowDraftCommand}" Content="{DynamicResource Tools.ShowTrack}" Margin="0,0,8,6"/>
+                    <Button Click="SaveKml" Content="{DynamicResource Tools.StudioExport}" Margin="0,0,8,6"/>
+                    <Button Command="{Binding ReviewRouteCommand}" Content="{DynamicResource Tools.StudioReview}" Margin="0,0,8,6"/>
+                </WrapPanel>
+                <StackPanel Spacing="8" IsVisible="{Binding Reviewed}">
+                    <TextBlock Text="{Binding DraftSummary}" TextWrapping="Wrap"/>
+                    <CheckBox Content="{DynamicResource Tools.SignLocal}" IsChecked="{Binding SignConsent}"/>
+                    <Button Content="{DynamicResource Tools.SignNow}" Command="{Binding SignRouteCommand}" IsEnabled="{Binding SignConsent}"/>
+                </StackPanel>
+                <Separator/>
+                <WrapPanel>
+                    <Button Content="{DynamicResource Tools.TrackJob}" Command="{Binding TrackJobCommand}" Margin="0,0,8,6"/>
+                    <Button Content="{DynamicResource Tools.RestoreRoute}" Command="{Binding RestoreRouteCommand}" IsVisible="{Binding CanResume}" Margin="0,0,8,6"/>
+                    <Button Content="{DynamicResource Tools.ExportSigned}" Click="SaveSigned" IsVisible="{Binding CanExport}" Margin="0,0,8,6"/>
+                </WrapPanel>
+                <TextBlock Text="{Binding PlanInfo}" TextWrapping="Wrap"/>
+                <StackPanel IsVisible="{Binding CanPublish}" Spacing="8">
+                    <TextBlock Text="{DynamicResource Tools.TrackRisk}" TextWrapping="Wrap" Foreground="{DynamicResource AccentWarn}"/>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Button Content="{DynamicResource Tools.FindDirectories}" Command="{Binding TrackTargetsCommand}"/>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                    <CheckBox Content="{DynamicResource Tools.PublishConsent}" IsChecked="{Binding PublishConsent}"/>
+                    <Button Content="{DynamicResource Tools.TrackSubmit}" Command="{Binding PublishRouteCommand}" IsEnabled="{Binding PublishConsent}"/>
+                </StackPanel>
+                <StackPanel IsVisible="{Binding CanStop}" Spacing="8">
+                    <CheckBox Content="{DynamicResource Tools.StopConsent}" IsChecked="{Binding StopConsent}"/>
+                    <Button Content="{DynamicResource Tools.StopCacheJob}" Command="{Binding StopTrackCommand}" IsEnabled="{Binding StopConsent}"/>
+                </StackPanel>
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource Accent}"/>
+            </StackPanel>
+        </Expander>
+    </Border>
+</UserControl>

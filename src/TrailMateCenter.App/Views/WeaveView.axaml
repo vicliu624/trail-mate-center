@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             x:Class="TrailMateCenter.Views.WeaveView" x:DataType="vm:WeaveViewModel">
+    <ScrollViewer>
+        <StackPanel MaxWidth="1050" Margin="24" Spacing="14">
+            <TextBlock Text="APRS-Weave" FontWeight="Bold" FontSize="24"/>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource Accent}"/>
+            <Button IsVisible="{Binding Busy}" Command="{Binding CancelCommand}" Content="{DynamicResource Tools.Cancel}"/>
+            <Border Classes="panel" Padding="16" IsEnabled="{Binding !Busy}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="{DynamicResource Tools.WeaveSelect}" TextWrapping="Wrap"/>
+                    <WrapPanel>
+                        <Button Command="{Binding PortsCommand}" Content="{DynamicResource Tools.WeavePorts}" Margin="0,0,8,6"/>
+                        <ComboBox ItemsSource="{Binding Available}" SelectedItem="{Binding Selected}" MinWidth="140" Margin="0,0,8,6">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:CompileBindings="False">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding PortName}"/><TextBlock Text="{Binding FriendlyName}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Content="{DynamicResource Tools.WeaveRead}" Command="{Binding ReadCommand}" Margin="0,0,8,6"/>
+                        <Button Content="{DynamicResource Tools.WeaveScreen}" Command="{Binding CaptureCommand}"/>
+                        <Button Content="{DynamicResource Tools.StartLive}" Command="{Binding MonitorCommand}" Margin="8,0,0,6"/>
+                    </WrapPanel>
+                    <TextBlock Text="{DynamicResource Tools.LiveHelp}" TextWrapping="Wrap" Foreground="{DynamicResource TextDim}"/>
+                    <Expander Header="{DynamicResource Tools.WeaveDraft}" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{DynamicResource Tools.WeaveDraftHelp}" TextWrapping="Wrap"/>
+                            <Grid ColumnDefinitions="150,*" ColumnSpacing="8">
+                                <TextBox Text="{Binding Recipient}" Watermark="CALL-SSID" MaxLength="9"/>
+                                <TextBox Grid.Column="1" Text="{Binding DraftText}" Watermark="ASCII · 1–67" MaxLength="67"/>
+                            </Grid>
+                            <CheckBox Content="{DynamicResource Tools.DraftConsent}" IsChecked="{Binding DraftConsent}"/>
+                            <Button Command="{Binding OfferDraftCommand}" IsEnabled="{Binding DraftConsent}" Content="{DynamicResource Tools.OfferDraft}"/>
+                        </StackPanel>
+                    </Expander>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock Text="{Binding Network}" TextWrapping="Wrap"/>
+                        <Image Grid.Column="1" Source="{Binding Screen}" MaxWidth="320" MaxHeight="240"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+            <Border Classes="panel" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="{Binding Gateway}" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{DynamicResource Tools.WeaveHint}" TextWrapping="Wrap"/>
+                    <WrapPanel>
+                        <Button Content="{DynamicResource Tools.WeaveImport}" IsEnabled="{Binding !Busy}" Click="Import" Margin="0,0,8,6"/>
+                        <Button Content="{DynamicResource Tools.ShowTrack}" Command="{Binding LocateCommand}" IsEnabled="{Binding Located}" Margin="0,0,8,6"/>
+                        <Button Content="{DynamicResource Tools.WeaveClear}" Command="{Binding ClearCommand}"/>
+                    </WrapPanel>
+                    <ListBox Height="280" ItemsSource="{Binding Packets}" SelectedItem="{Binding Packet}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:CompileBindings="False">
+                                <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

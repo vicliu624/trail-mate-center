@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             xmlns:views="using:TrailMateCenter.Views"
+             x:Class="TrailMateCenter.Views.DeviceToolsView" x:DataType="vm:MainWindowViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="24" MaxWidth="860" Spacing="16">
+            <TextBlock Text="{DynamicResource Tools.Title}" FontSize="24" FontWeight="Bold"/>
+            <Border Classes="panel" Padding="16">
+                <StackPanel Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <TextBlock Text="{Binding SelectedPort.PortName}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ConnectionStateText}" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                        <Button Content="{DynamicResource Tools.Release}" Command="{Binding DisconnectCommand}" IsVisible="{Binding IsConnected}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding DeviceInfo}" IsVisible="{Binding IsConnected}"/>
+                    <TextBlock Text="{Binding CapabilitiesInfo}" TextWrapping="Wrap" IsVisible="{Binding IsConnected}"/>
+                    <Button IsVisible="{Binding IsConnected}" IsEnabled="{Binding !UseReplay}"
+                            Command="{Binding ProbeManagementCommand}" Content="{DynamicResource Tools.Probe}"/>
+                    <TextBlock Text="{Binding ManagementReport}" IsVisible="{Binding IsConnected}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{DynamicResource Tools.Paused}" IsVisible="{Binding AutoConnectOnDetect}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <views:FirmwareView DataContext="{Binding Firmware}"/>
+            <ContentControl Content="{Binding AuthorSession}">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate><views:AuthorIdentityView/></DataTemplate>
+                </ContentControl.ContentTemplate>
+            </ContentControl>
+            <ContentControl Content="{Binding NativeSettings}">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="vm:NativeSettingsViewModel">
+                        <views:NativeSettingsView/>
+                    </DataTemplate>
+                </ContentControl.ContentTemplate>
+            </ContentControl>
+            <TextBlock Text="{DynamicResource Tools.Help}" TextWrapping="Wrap"/>
+            <CheckBox x:Name="ShareConsent" Content="{DynamicResource Tools.ShareConsent}" IsVisible="{Binding IsConnected}"/>
+            <Button Content="{DynamicResource Tools.Revoke}" Click="StopSharing" IsVisible="{Binding IsConnected}"/>
+            <StackPanel Spacing="12">
+                <Button Tag="device" Click="OpenTool" HorizontalAlignment="Stretch" Padding="16">
+                    <TextBlock Text="{DynamicResource Tools.Device}" TextWrapping="Wrap"/>
+                </Button>
+                <Button Tag="tracks" Click="OpenTool" HorizontalAlignment="Stretch" Padding="16">
+                    <TextBlock Text="{DynamicResource Tools.Tracks}" TextWrapping="Wrap"/>
+                </Button>
+                <Button Tag="geocaching" Click="OpenTool" HorizontalAlignment="Stretch" Padding="16">
+                    <TextBlock Text="{DynamicResource Tools.Cache}" TextWrapping="Wrap"/>
+                </Button>
+                <Button Tag="flash" Click="OpenTool" HorizontalAlignment="Stretch" Padding="16" IsEnabled="{Binding !IsConnected}">
+                    <TextBlock Text="{DynamicResource Tools.Flash}" TextWrapping="Wrap"/>
+                </Button>
+            </StackPanel>
+            <TextBox x:Name="Address" IsReadOnly="True" IsVisible="False"/>
+            <TextBlock x:Name="Failure" Foreground="{DynamicResource AccentWarn}" TextWrapping="Wrap"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

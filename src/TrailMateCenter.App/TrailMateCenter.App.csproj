@@ -10,6 +10,9 @@
 
   <ItemGroup>
     <Folder Include="Models\" />
+    <InternalsVisibleTo Include="TrailMateCenter.Tests" />
+    <EmbeddedResource Include="Resources/HostLink.zip" LogicalName="HostLink.zip" />
+    <EmbeddedResource Include="Resources/Settings.json" LogicalName="Settings.json" />
     <AvaloniaResource Include="Assets\**" />
     <AvaloniaXaml Remove="**\*.axaml" />
     <AvaloniaXaml Include="**\*.axaml" Exclude="bin\**;obj\**" />

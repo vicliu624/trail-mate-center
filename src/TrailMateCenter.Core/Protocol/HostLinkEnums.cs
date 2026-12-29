@@ -12,6 +12,8 @@ public enum HostLinkFrameType : byte
     CmdSetTime = 0x13,
     CmdGetGps = 0x14,
     CmdTxAppData = 0x15,
+    ManagementRequest = 0x20,
+    ManagementResponse = 0x21,
 
     EvRxMsg = 0x80,
     EvTxResult = 0x81,
@@ -20,6 +22,7 @@ public enum HostLinkFrameType : byte
     EvGps = 0x84,
     EvAppData = 0x85,
     EvTeamState = 0x86,
+    ManagementEvent = 0x87,
 }
 
 public enum HostLinkErrorCode : byte
@@ -46,6 +49,12 @@ public enum HostLinkCapabilities : uint
     CapTeamState = 1u << 7,
     CapAprsGateway = 1u << 8,
     CapTxAppData = 1u << 9,
+    CapManagement = 1u << 10,
+    CapChannelPositionPrecision = 1u << 11,
+    CapSharedSignatureRecovery = 1u << 12,
+    CapSharedConfirmationRecovery = 1u << 13,
+    CapAutoInterfaceIfac = 1u << 14,
+    CapIntegratedLoRaIfac = 1u << 15,
 }
 
 [Flags]

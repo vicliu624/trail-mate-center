@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             xmlns:views="using:TrailMateCenter.Views"
+             x:Class="TrailMateCenter.Views.ManagedChatView" x:DataType="vm:ManagedChatViewModel">
+    <StackPanel>
+    <views:DeviceLibraryView DataContext="{Binding Library}"/>
+    <Expander Header="{DynamicResource Tools.ChatTitle}" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="8" IsEnabled="{Binding !Busy}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button Content="{DynamicResource Tools.ChatLoad}" Command="{Binding LoadCommand}"/>
+                <TextBlock Text="{Binding Summary}" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Grid ColumnDefinitions="150,100,*,2*,Auto" ColumnSpacing="8" IsEnabled="{Binding Ready}">
+                <ComboBox SelectedIndex="{Binding Kind}" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="{DynamicResource Tools.Channel}"/>
+                    <ComboBoxItem Content="{DynamicResource Tools.Direct}"/>
+                    <ComboBoxItem Content="Team"/>
+                </ComboBox>
+                <NumericUpDown Grid.Column="1" Minimum="0" Maximum="7" Value="{Binding Channel}"/>
+                <TextBox Grid.Column="2" Text="{Binding Destination}" Watermark="{DynamicResource Tools.Peer}"/>
+                <TextBox Grid.Column="3" Text="{Binding Text}" Watermark="{DynamicResource Tools.Message}"/>
+                <Button Grid.Column="4" Command="{Binding SendCommand}" Content="{DynamicResource Tools.Send}"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <ComboBox ItemsSource="{Binding History}" SelectedItem="{Binding Selected}" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding Label}"/></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="1" Command="{Binding RecoverCommand}" Content="{DynamicResource Tools.Recover}"/>
+            </Grid>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
+        </StackPanel>
+    </Expander>
+    </StackPanel>
+</UserControl>

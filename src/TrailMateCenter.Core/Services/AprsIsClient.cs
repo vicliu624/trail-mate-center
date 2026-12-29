@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.Sockets;
 using System.Text;
 using TrailMateCenter.Storage;
+using TrailMateCenter.Aprs;
 
 namespace TrailMateCenter.Services;
 
@@ -28,7 +29,9 @@ public sealed class AprsIsClient : IAsyncDisposable
     private readonly object _gate = new();
     private CancellationTokenSource? _cts;
     private Task? _loop;
-    private AprsSettings _settings = new();
+    private volatile AprsSettings _settings = new();
+    private CancellationTokenSource? _connection;
+    public event EventHandler<WeavePacket>? Packet;
     private AprsIsStatus _status = new(AprsIsConnectionState.Disabled, null, 0, 0, 0);
     private long _sent;
     private long _dropped;
@@ -41,16 +44,24 @@ public sealed class AprsIsClient : IAsyncDisposable
 
     public void ApplySettings(AprsSettings settings)
     {
-        _settings = settings;
+        lock (_gate)
+        {
+            if (_settings != settings)
+            {
+                _settings = settings;
+                _connection?.Cancel();
+                while (_queue.TryDequeue(out _)) Interlocked.Increment(ref _dropped);
+            }
+        }
         EnsureLoop();
     }
 
     public void Enqueue(string line, DateTimeOffset? expiresAt)
     {
-        if (!_settings.Enabled)
+        if (!_settings.Enabled || _settings.Passcode == "-1")
             return;
 
-        if (_queue.Count >= MaxQueueSize)
+        if (line.Length is 0 or > 510 || line.IndexOfAny(['\r', '\n', '\0']) >= 0 || _queue.Count >= MaxQueueSize)
         {
             Interlocked.Increment(ref _dropped);
             UpdateStatus(_status with { Dropped = _dropped, QueueLength = _queue.Count });
@@ -79,7 +90,10 @@ public sealed class AprsIsClient : IAsyncDisposable
         {
             _cts.Cancel();
             if (_loop is not null)
-                await _loop;
+            {
+                try { await _loop; }
+                catch (OperationCanceledException) when (_cts.IsCancellationRequested) { }
+            }
         }
     }
 
@@ -87,96 +101,113 @@ public sealed class AprsIsClient : IAsyncDisposable
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            if (!_settings.Enabled || string.IsNullOrWhiteSpace(_settings.IgateCallsign) || string.IsNullOrWhiteSpace(_settings.Passcode))
+            using var connection = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            AprsSettings settings;
+            lock (_gate)
             {
-                var reason = !_settings.Enabled
-                    ? "APRS-IS disabled"
-                    : string.IsNullOrWhiteSpace(_settings.IgateCallsign)
-                        ? "APRS-IS callsign missing"
-                        : "APRS-IS passcode missing";
-                UpdateStatus(new AprsIsStatus(AprsIsConnectionState.Disabled, reason, _queue.Count, _sent, _dropped));
-                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
-                continue;
+                settings = _settings;
+                _connection = connection;
             }
-
-            UpdateStatus(new AprsIsStatus(AprsIsConnectionState.Connecting, $"Connecting {_settings.ServerHost}:{_settings.ServerPort}", _queue.Count, _sent, _dropped));
-
+            var token = connection.Token;
             try
             {
-                using var client = new TcpClient();
-                await client.ConnectAsync(_settings.ServerHost, _settings.ServerPort, cancellationToken);
+                if (!settings.Enabled || string.IsNullOrWhiteSpace(settings.IgateCallsign) ||
+                    string.IsNullOrWhiteSpace(settings.Passcode))
+                {
+                    UpdateStatus(new(AprsIsConnectionState.Disabled, "APRS-IS inactive", _queue.Count, _sent, _dropped));
+                    await Task.Delay(Timeout.Infinite, token);
+                    continue;
+                }
+                _ = BuildLoginLine(settings);
+                UpdateStatus(new(AprsIsConnectionState.Connecting, $"Connecting {settings.ServerHost}:{settings.ServerPort}",
+                    _queue.Count, _sent, _dropped));
+                using var client = new TcpClient { NoDelay = true };
+                await client.ConnectAsync(settings.ServerHost, settings.ServerPort, token);
                 using var stream = client.GetStream();
                 var writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
-                var reader = new StreamReader(stream, Encoding.ASCII);
-
-                var login = BuildLoginLine();
-                await writer.WriteLineAsync(login.AsMemory(), cancellationToken);
-
-                UpdateStatus(new AprsIsStatus(AprsIsConnectionState.Connected, "Connected", _queue.Count, _sent, _dropped));
-
-                using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                var readTask = Task.Run(() => ReadLoopAsync(reader, linked.Token), linked.Token);
-
-                while (!linked.Token.IsCancellationRequested)
+                var auth = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var read = ReadLoopAsync(stream, writer, settings, auth, token);
+                try
                 {
-                    // Settings can be toggled at runtime (for example offline mode);
-                    // exit the active connection loop so we disconnect immediately.
-                    if (!_settings.Enabled || string.IsNullOrWhiteSpace(_settings.IgateCallsign) || string.IsNullOrWhiteSpace(_settings.Passcode))
+                    var verified = await auth.Task.WaitAsync(TimeSpan.FromSeconds(20), token);
+                    UpdateStatus(new(AprsIsConnectionState.Connected, verified ? "Verified" : "Receive only",
+                        _queue.Count, _sent, _dropped));
+                    if (!verified)
                     {
-                        break;
+                        await read;
+                        throw new EndOfStreamException("APRS-IS disconnected");
                     }
-
-                    if (!_queue.TryDequeue(out var item))
+                    while (!read.IsCompleted)
                     {
-                        await _signal.WaitAsync(TimeSpan.FromSeconds(2), linked.Token);
-                        continue;
+                        token.ThrowIfCancellationRequested();
+                        if (!_queue.TryDequeue(out var item))
+                        {
+                            await _signal.WaitAsync(TimeSpan.FromSeconds(1), token);
+                            continue;
+                        }
+                        if (item.ExpiresAt.HasValue && DateTimeOffset.UtcNow > item.ExpiresAt.Value)
+                        {
+                            Interlocked.Increment(ref _dropped);
+                            continue;
+                        }
+                        await writer.WriteLineAsync(item.Line.AsMemory(), token);
+                        Observe("Center TX", item.Line);
+                        Interlocked.Increment(ref _sent);
+                        UpdateStatus(_status with { QueueLength = _queue.Count, Sent = _sent, Dropped = _dropped });
                     }
-
-                    if (item.ExpiresAt.HasValue && DateTimeOffset.UtcNow > item.ExpiresAt.Value)
-                    {
-                        Interlocked.Increment(ref _dropped);
-                        continue;
-                    }
-
-                    await writer.WriteLineAsync(item.Line.AsMemory(), linked.Token);
-                    Interlocked.Increment(ref _sent);
-                    UpdateStatus(_status with { QueueLength = _queue.Count, Sent = _sent, Dropped = _dropped });
+                    await read;
+                    throw new EndOfStreamException("APRS-IS disconnected");
                 }
-
-                linked.Cancel();
-                await readTask;
+                finally
+                {
+                    client.Close();
+                    try { await read; }
+                    catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException) { }
+                }
             }
-            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            catch (Exception) when (token.IsCancellationRequested) { }
+            catch (Exception ex)
             {
-                UpdateStatus(new AprsIsStatus(AprsIsConnectionState.Error, ex.Message, _queue.Count, _sent, _dropped));
-                await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
+                UpdateStatus(new(AprsIsConnectionState.Error, ex.Message, _queue.Count, _sent, _dropped));
+                try { await Task.Delay(TimeSpan.FromSeconds(3), token); }
+                catch (OperationCanceledException) { }
             }
+            finally { lock (_gate) _connection = null; }
         }
     }
 
-    private async Task ReadLoopAsync(StreamReader reader, CancellationToken cancellationToken)
+    private async Task ReadLoopAsync(Stream stream, StreamWriter writer, AprsSettings settings,
+        TaskCompletionSource<bool> auth, CancellationToken token)
     {
+        bool greeted = false;
         try
         {
-            while (!cancellationToken.IsCancellationRequested)
+            await foreach (var line in AprsIsFeed.Lines(stream, token))
             {
-                var line = await reader.ReadLineAsync().WaitAsync(cancellationToken);
-                if (line is null)
-                    break;
+                if (!greeted)
+                {
+                    if (!line.StartsWith('#')) throw new InvalidDataException("APRS-IS greeting");
+                    await writer.WriteLineAsync(BuildLoginLine(settings).AsMemory(), token);
+                    greeted = true;
+                }
+                else if (AprsIsFeed.LoginResult(line, settings) is bool verified)
+                {
+                    if (!auth.TrySetResult(verified)) throw new InvalidDataException("Repeated APRS-IS login");
+                }
+                else if (auth.Task.IsCompletedSuccessfully && !line.StartsWith('#'))
+                    Observe("Center RX", line);
             }
         }
-        catch
-        {
-            // ignore
-        }
+        finally { auth.TrySetException(new EndOfStreamException("APRS-IS login incomplete")); }
     }
 
-    private string BuildLoginLine()
+    private void Observe(string origin, string line)
     {
-        var callsign = _settings.IgateSsid > 0 ? $"{_settings.IgateCallsign}-{_settings.IgateSsid}" : _settings.IgateCallsign;
-        var filter = string.IsNullOrWhiteSpace(_settings.Filter) ? string.Empty : $" filter {_settings.Filter}";
-        return $"user {callsign} pass {_settings.Passcode} vers TrailMateCenter 0.1{filter}";
+        try { Packet?.Invoke(this, WeavePackets.Parse(origin, line)); }
+        catch (InvalidDataException) { }
     }
+
+    private static string BuildLoginLine(AprsSettings settings) => AprsIsFeed.Login(settings);
 
     private void UpdateStatus(AprsIsStatus status)
     {

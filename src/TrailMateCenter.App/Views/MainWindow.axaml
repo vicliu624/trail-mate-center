@@ -3,11 +3,13 @@
         xmlns:vm="using:TrailMateCenter.ViewModels"
         xmlns:mapsui="using:Mapsui.UI.Avalonia"
         xmlns:views="using:TrailMateCenter.Views"
+        xmlns:converters="using:Avalonia.Data.Converters"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="720"
         x:Class="TrailMateCenter.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
+        Width="1280" Height="800" MinWidth="900" MinHeight="580"
         Icon="/Assets/avalonia-logo.ico"
         Title="{DynamicResource App.Title}">
 
@@ -18,64 +20,88 @@
     </Design.DataContext>
 
 
-    <Grid RowDefinitions="40,*" ColumnDefinitions="*">
-        <Border Grid.Row="0" Background="{DynamicResource TopBarGradient}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Classes="panel">
-            <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,0">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
-                    <TextBlock Text="{DynamicResource App.Brand}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
-                    <Border Background="{DynamicResource SurfaceDark}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="4" Padding="6,2">
-                        <TextBlock Text="{Binding ConnectionStateText}" Foreground="{DynamicResource Accent}" FontSize="11"/>
-                    </Border>
-                    <Border Background="{DynamicResource SurfaceDark}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="4" Padding="6,2">
-                        <TextBlock Text="{Binding AprsConnectionText}" Foreground="{Binding AprsConnectionColor}" FontSize="11"/>
-                    </Border>
-                    <TextBlock Text="{Binding LastError}" Foreground="{DynamicResource AccentWarn}" FontSize="11"/>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <ComboBox Width="260" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:SerialPortInfoViewModel">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding DisplayTitle}" FontWeight="Bold"/>
-                                    <TextBlock Text="{Binding DisplayDetail}" FontSize="10" Foreground="{DynamicResource TextDim}" TextWrapping="NoWrap"/>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <TextBox Width="90" Text="{Binding AckTimeoutMs}" Watermark="{DynamicResource Ui.Main.AckTimeout}"/>
-                    <TextBox Width="70" Text="{Binding MaxRetries}" Watermark="{DynamicResource Ui.Main.MaxRetries}"/>
-                    <CheckBox Content="{DynamicResource Ui.Main.Replay}" IsChecked="{Binding UseReplay}"/>
-                    <TextBox Width="200" Watermark="{DynamicResource Ui.Main.ReplayFile}" Text="{Binding ReplayFile}"/>
-                    <CheckBox Content="{DynamicResource Ui.Main.AutoConnect}" IsChecked="{Binding AutoConnectOnDetect}"/>
-                    <CheckBox Content="{DynamicResource Ui.Main.AutoReconnect}" IsChecked="{Binding AutoReconnect}"/>
-                </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Button Content="{DynamicResource Ui.Main.RefreshPorts}" Command="{Binding RefreshPortsCommand}"/>
-                    <Button Content="{DynamicResource Ui.Main.Connect}" Command="{Binding ConnectCommand}"/>
-                    <Button Content="{DynamicResource Ui.Main.Disconnect}" Command="{Binding DisconnectCommand}"/>
-                    <CheckBox Content="{DynamicResource Ui.Dashboard.OfflineMode}"
-                              IsChecked="{Binding OfflineMode}"
-                              Foreground="{DynamicResource AccentWarn}"
-                              ToolTip.Tip="{DynamicResource Ui.Dashboard.OfflineModeHint}"/>
-                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock Text="{DynamicResource Ui.Main.Language}" Foreground="{DynamicResource TextDim}" FontSize="11"/>
-                        <ComboBox Width="90"
-                                  ItemsSource="{Binding Languages}"
-                                  SelectedItem="{Binding SelectedLanguage}"
-                                  DisplayMemberBinding="{Binding DisplayName}"/>
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Background="{DynamicResource TopBarGradient}" BorderBrush="{DynamicResource PanelBorder}"
+                BorderThickness="0,0,0,1" Padding="14,9">
+            <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <StackPanel VerticalAlignment="Center" MaxWidth="225">
+                        <TextBlock Text="{DynamicResource App.Brand}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                        <TextBlock Text="{Binding AprsConnectionText}" Foreground="{Binding AprsConnectionColor}"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AprsConnectionText}" FontSize="11"/>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock Text="{DynamicResource Ui.Main.Theme}" Foreground="{DynamicResource TextDim}" FontSize="11"/>
-                        <ComboBox Width="120"
-                                  ItemsSource="{Binding Themes}"
-                                  SelectedItem="{Binding SelectedTheme}"
-                                  DisplayMemberBinding="{Binding DisplayName}"/>
+                    <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <ComboBox x:Name="PrimaryPort" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}"
+                                  HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SerialPortInfoViewModel">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding DisplayTitle}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding DisplayDetail}" FontSize="10" Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Grid.Column="1" Text="{Binding ConnectionStateText}" Foreground="{DynamicResource Accent}"
+                                   VerticalAlignment="Center" FontSize="12" MaxWidth="125" TextTrimming="CharacterEllipsis"/>
+                    </Grid>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Button Content="{DynamicResource Ui.Main.RefreshPorts}" Command="{Binding RefreshPortsCommand}"/>
+                        <Button x:Name="ConnectDevice" Classes="primary" Content="{DynamicResource Ui.Main.Connect}" Command="{Binding ConnectCommand}"/>
+                        <Button x:Name="DisconnectDevice" Content="{DynamicResource Ui.Main.Disconnect}" Command="{Binding DisconnectCommand}"/>
+                        <Button x:Name="Preferences" Content="{DynamicResource Tools.Preferences}">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <StackPanel Width="370" Spacing="12">
+                                        <TextBlock Text="{DynamicResource Tools.ConnectionOptions}" FontSize="16" FontWeight="Bold"/>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{DynamicResource Ui.Main.AckTimeout}"/>
+                                                <TextBox Text="{Binding AckTimeoutMs}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="{DynamicResource Ui.Main.MaxRetries}"/>
+                                                <TextBox Text="{Binding MaxRetries}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <WrapPanel>
+                                            <CheckBox Content="{DynamicResource Ui.Main.AutoConnect}" IsChecked="{Binding AutoConnectOnDetect}" Margin="0,0,14,0"/>
+                                            <CheckBox Content="{DynamicResource Ui.Main.AutoReconnect}" IsChecked="{Binding AutoReconnect}"/>
+                                        </WrapPanel>
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                            <CheckBox Content="{DynamicResource Ui.Main.Replay}" IsChecked="{Binding UseReplay}"/>
+                                            <TextBox Grid.Column="1" Watermark="{DynamicResource Ui.Main.ReplayFile}" Text="{Binding ReplayFile}"/>
+                                        </Grid>
+                                        <Separator/>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{DynamicResource Ui.Main.Language}"/>
+                                                <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}"
+                                                          HorizontalAlignment="Stretch" DisplayMemberBinding="{Binding DisplayName}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <TextBlock Text="{DynamicResource Ui.Main.Theme}"/>
+                                                <ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}"
+                                                          HorizontalAlignment="Stretch" DisplayMemberBinding="{Binding DisplayName}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <CheckBox Content="{DynamicResource Ui.Dashboard.OfflineMode}" IsChecked="{Binding OfflineMode}"
+                                  Foreground="{DynamicResource AccentWarn}" ToolTip.Tip="{DynamicResource Ui.Dashboard.OfflineModeHint}"/>
                     </StackPanel>
-                </StackPanel>
-            </Grid>
+                </Grid>
+                <TextBlock Text="{Binding LastError}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LastError}"
+                           IsVisible="{Binding LastError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+                           Foreground="{DynamicResource AccentWarn}" FontSize="12"/>
+            </StackPanel>
         </Border>
-
-        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}">
+        <TabControl x:Name="Workspaces" Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}">
+            <TabControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+            </TabControl.ItemsPanel>
             <TabItem Header="{DynamicResource Ui.Tab.Dashboard}">
                 <views:DashboardView/>
             </TabItem>
@@ -109,7 +135,16 @@
                         </Border>
                     </StackPanel>
                 </TabItem.Header>
-                <views:ChatView/>
+                <Grid RowDefinitions="Auto,*">
+                    <ContentControl Content="{Binding ManagedChat}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="vm:ManagedChatViewModel">
+                                <views:ManagedChatView/>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                    <views:ChatView Grid.Row="1"/>
+                </Grid>
             </TabItem>
 
             <TabItem Header="{DynamicResource Ui.Tab.Config}">
@@ -130,6 +165,37 @@
 
             <TabItem Header="{DynamicResource Ui.Tab.Export}">
                 <views:ExportView/>
+            </TabItem>
+            <TabItem Header="{DynamicResource Tools.Title}">
+                <views:DeviceToolsView/>
+            </TabItem>
+            <TabItem Header="{DynamicResource Tools.Outdoor}">
+                <Grid>
+                    <TextBlock Text="{DynamicResource Tools.ConnectOutdoor}" IsVisible="{Binding Outdoor, Converter={x:Static converters:ObjectConverters.IsNull}}"
+                               VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    <TabControl IsVisible="{Binding Outdoor, Converter={x:Static converters:ObjectConverters.IsNotNull}}">
+                        <TabItem Header="{DynamicResource Tools.DeviceRecords}">
+                            <ContentControl Content="{Binding Outdoor}">
+                                <ContentControl.ContentTemplate>
+                                    <DataTemplate><views:OutdoorView/></DataTemplate>
+                                </ContentControl.ContentTemplate>
+                            </ContentControl>
+                        </TabItem>
+                        <TabItem Header="{DynamicResource Tools.CacheTitle}">
+                            <ContentControl Content="{Binding Geocaches}">
+                                <ContentControl.ContentTemplate>
+                                    <DataTemplate><views:GeocacheView/></DataTemplate>
+                                </ContentControl.ContentTemplate>
+                            </ContentControl>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </TabItem>
+            <TabItem Header="APRS-Weave">
+                <views:WeaveView DataContext="{Binding Weave}"/>
+            </TabItem>
+            <TabItem Header="{DynamicResource Tools.Fleet}">
+                <views:DeviceFleetView DataContext="{Binding Fleet}"/>
             </TabItem>
         </TabControl>
     </Grid>

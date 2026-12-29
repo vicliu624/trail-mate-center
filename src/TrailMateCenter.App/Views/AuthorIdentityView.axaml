@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="TrailMateCenter.Views.AuthorIdentityView">
+    <Border Classes="panel" Padding="16">
+        <StackPanel Spacing="10" x:Name="PanelBody">
+            <TextBlock FontSize="18" FontWeight="Bold" Text="{DynamicResource Tools.AuthorTitle}"/>
+            <ComboBox x:Name="Kind" SelectedIndex="0" HorizontalAlignment="Stretch">
+                <ComboBoxItem Content="{DynamicResource Tools.AuthorKind}"/>
+                <ComboBoxItem Content="MeshCore (.tmrf)"/>
+                <ComboBoxItem Content="Meshtastic (.tmrf)"/>
+            </ComboBox>
+            <Button Content="{DynamicResource Tools.AuthorVerify}" Click="Verify"/>
+            <TextBlock x:Name="Author" TextWrapping="Wrap" IsVisible="False"/>
+            <TextBlock Text="{DynamicResource Tools.AuthorHelp}" TextWrapping="Wrap"/>
+            <TextBox x:Name="Password" PasswordChar="●" Watermark="{DynamicResource Tools.AuthorPassword}"/>
+            <TextBox x:Name="Repeat" PasswordChar="●" Watermark="{DynamicResource Tools.AuthorRepeat}"/>
+            <CheckBox x:Name="ExportConsent" Content="{DynamicResource Tools.AuthorConsent}"/>
+            <WrapPanel>
+                <Button Content="{DynamicResource Tools.AuthorExport}" Click="Export" Margin="0,0,8,0"/>
+                <Button Content="{DynamicResource Tools.AuthorPreview}" Click="Preview"/>
+            </WrapPanel>
+            <StackPanel x:Name="Confirmation" IsVisible="False" Spacing="8">
+                <TextBlock x:Name="Comparison" TextWrapping="Wrap"/>
+                <CheckBox x:Name="RestoreConsent" Content="{DynamicResource Tools.AuthorReplace}"/>
+                <WrapPanel>
+                    <Button Content="{DynamicResource Tools.AuthorRestore}" Click="Restore" Margin="0,0,8,0"/>
+                    <Button Content="{DynamicResource Tools.Cancel}" Click="Cancel"/>
+                </WrapPanel>
+            </StackPanel>
+            <TextBlock x:Name="Status" TextWrapping="Wrap"/>
+        </StackPanel>
+    </Border>
+</UserControl>

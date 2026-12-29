@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             x:Class="TrailMateCenter.Views.DeviceLibraryView" x:DataType="vm:DeviceLibraryViewModel">
+    <Expander Header="{DynamicResource Tools.LibraryTitle}" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="8">
+            <WrapPanel>
+                <Button Content="{DynamicResource Tools.SyncNow}" Command="{Binding RefreshCommand}" IsEnabled="{Binding !Busy}" Margin="0,0,8,0"/>
+                <Button Content="{DynamicResource Tools.TeamLog}" Command="{Binding ReadTeamCommand}" IsEnabled="{Binding !Busy}" Margin="0,0,8,0"/>
+                <Button Content="{DynamicResource Tools.Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding Busy}"/>
+                <TextBlock VerticalAlignment="Center" Text="{Binding Status}" TextWrapping="Wrap"/>
+            </WrapPanel>
+            <StackPanel IsVisible="{Binding TeamOpen}" Spacing="6" IsEnabled="{Binding !Busy}">
+                <ListBox ItemsSource="{Binding TeamRecords}" SelectedItem="{Binding TeamRecord}" Height="168">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="{DynamicResource Tools.ShowTrack}" Click="LocateTeam" IsEnabled="{Binding TeamLocated}"/>
+                    <Button Content="{DynamicResource Tools.TeamBack}" Command="{Binding CloseTeamCommand}"/>
+                </StackPanel>
+            </StackPanel>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsEnabled="{Binding !Busy}" IsVisible="{Binding !TeamOpen}">
+                <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <TextBox Text="{Binding Search}" Watermark="{DynamicResource Tools.FindPeer}"/>
+                        <CheckBox Grid.Column="1" Content="{DynamicResource Tools.ContactsOnly}" IsChecked="{Binding ContactsOnly}"/>
+                    </Grid>
+                    <ListBox ItemsSource="{Binding Peers}" SelectedItem="{Binding Peer}" Height="120">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Text="{Binding Metrics}" TextWrapping="Wrap"/>
+                    <Button Content="{DynamicResource Tools.ShowTrack}" Click="Locate" IsEnabled="{Binding Located}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="6">
+                    <ComboBox ItemsSource="{Binding Threads}" SelectedItem="{Binding Thread}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding Label}"/></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ListBox ItemsSource="{Binding Messages}" Height="158">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Button Content="{DynamicResource Tools.Older}" Command="{Binding OlderCommand}" IsEnabled="{Binding More}"/>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </Expander>
+</UserControl>

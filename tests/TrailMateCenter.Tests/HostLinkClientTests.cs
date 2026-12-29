@@ -11,6 +11,162 @@ namespace TrailMateCenter.Tests;
 
 public sealed class HostLinkClientTests
 {
+    [Theory]
+    [InlineData("success")]
+    [InlineData("hash")]
+    [InlineData("conflict")]
+    [InlineData("disconnect")]
+    public async Task NativeSettings_UsesOneSessionAndChecksSnapshotAndCommit(string scenario)
+    {
+        var fake = new FakeTransport();
+        var store = new SessionStore();
+        await using var client = new HostLinkClient(NullLogger<HostLinkClient>.Instance, new LogStore(), store, _ => fake);
+        var source = "TMSET7\nschema.version=u8:7\ndocument.kind=enum:working\nname=str:old\next=future:opaque\nEND\n"u8.ToArray();
+        var digest = System.Security.Cryptography.SHA256.HashData(source);
+        if (scenario == "hash") digest[0] ^= 1;
+        var ops = new List<int>();
+        var sent = new List<byte>();
+        byte[]? owner = null, id = null;
+        fake.OnWriteAsync = bytes =>
+        {
+            var codec = new HostLinkCodec();
+            codec.Append(bytes.Span);
+            var frame = codec.DrainFrames().Single();
+            if (frame.Type == HostLinkFrameType.Hello)
+            {
+                fake.Inject(HostLinkCodec.Encode(new(HostLinkFrameType.HelloAck, frame.Seq,
+                    BuildHelloAckPayload(HostLinkCapabilities.CapManagement))));
+                return Task.CompletedTask;
+            }
+            var raw = frame.Payload.ToArray();
+            owner ??= raw[4..20];
+            Assert.Equal(owner, raw[4..20]);
+            var op = raw[38];
+            ops.Add(op);
+            raw[38] = 0;
+            var body = Assert.IsType<object?[]>(ManagementWire.DecodeReply(raw));
+            int status = 0;
+            object?[] result;
+            switch (op)
+            {
+                case 0:
+                    result = [1, 512, 320, 1, new object[] { 0, 17, 20, 21, 32, 33, 36 }, 7];
+                    break;
+                case 17:
+                    if (scenario == "disconnect") return Task.CompletedTask;
+                    int start = (int)body[0]!;
+                    Assert.Equal(320, body[1]);
+                    if (start == 0) Assert.Null(body[2]);
+                    else Assert.Equal(digest, (byte[])body[2]!);
+                    result = [start, source.Length, digest, source[start..Math.Min(start + 50, source.Length)]];
+                    break;
+                case 32:
+                    id = (byte[])body[0]!;
+                    Assert.Equal(1, body[1]);
+                    result = [id, 48, 0, 0];
+                    break;
+                case 33:
+                    Assert.Equal(id, (byte[])body[0]!);
+                    Assert.Equal(sent.Count, body[1]);
+                    sent.AddRange((byte[])body[2]!);
+                    result = [id, 48, sent.Count, 0];
+                    break;
+                case 20:
+                    result = [id, 48, sent.Count, 1];
+                    break;
+                case 21:
+                    Assert.Equal(digest, (byte[])body[1]!);
+                    if (scenario == "conflict") status = 4;
+                    result = [id, System.Security.Cryptography.SHA256.HashData(sent.ToArray()), 1];
+                    break;
+                case 36:
+                    Assert.Equal(id, (byte[])body[0]!);
+                    result = [];
+                    break;
+                default: throw new InvalidOperationException();
+            }
+            fake.Inject(HostLinkCodec.Encode(new(HostLinkFrameType.ManagementResponse, frame.Seq,
+                ManagementWire.Encode(1, owner, raw[22..38], status, result))));
+            return Task.CompletedTask;
+        };
+        await client.ConnectAsync(new SerialEndpoint("COM1"), new ConnectionOptions { AutoReconnect = false }, default);
+        var session = Assert.IsType<ManagementSession>(client.Management);
+        var read = DeviceConfiguration.ReadAsync(session, default);
+        if (scenario == "disconnect")
+        {
+            await client.DisconnectAsync(default);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => session.DiscoverAsync(default));
+            Assert.Null(client.Management);
+        }
+        else if (scenario == "hash")
+            await Assert.ThrowsAsync<InvalidDataException>(() => read);
+        else
+        {
+            var config = await read;
+            config.Settings.Single(f => f.Key == "name").Value = "new";
+            var hash = System.Security.Cryptography.SHA256.HashData(config.Prepare());
+            var commit = config.CommitAsync(hash, null, default);
+            if (scenario == "conflict")
+            {
+                Assert.Equal(4, (await Assert.ThrowsAsync<ManagementException>(() => commit)).Status);
+                Assert.Equal(36, ops.Last());
+            }
+            else
+            {
+                Assert.True(await commit);
+                Assert.Equal(new[] { 0, 17, 17, 0, 32, 33, 33, 20, 21 }, ops);
+            }
+            Assert.Equal(System.Text.Encoding.UTF8.GetString(source).Replace("str:old", "str:new"),
+                System.Text.Encoding.UTF8.GetString(sent.ToArray()));
+        }
+        Assert.Equal(2, store.SnapshotRawFrames().Count);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReadManagement_RequiresCapabilityAndMatchingIds(bool supported)
+    {
+        var fake = new FakeTransport();
+        int requests = 0;
+        fake.OnWriteAsync = data =>
+        {
+            var codec = new HostLinkCodec();
+            codec.Append(data.Span);
+            var frame = codec.DrainFrames().Single();
+            if (frame.Type == HostLinkFrameType.Hello)
+            {
+                var hello = BuildHelloAckPayload(supported ? HostLinkCapabilities.CapManagement : 0);
+                fake.Inject(HostLinkCodec.Encode(new(HostLinkFrameType.HelloAck, frame.Seq, hello)));
+            }
+            else if (frame.Type == HostLinkFrameType.ManagementRequest)
+            {
+                requests++;
+                Assert.Equal(40, frame.Payload.Length);
+                Assert.Equal(0x90, frame.Payload.Span[39]);
+                byte[] reply = [..frame.Payload.Span[..38], 0, 0x96, 1, 0xcd, 2, 0,
+                    0xcd, 1, 64, 1, 0x93, 0, 17, 112, 7];
+                reply[22] ^= 1;
+                fake.Inject(HostLinkCodec.Encode(new(HostLinkFrameType.ManagementResponse, frame.Seq, reply)));
+                reply[22] ^= 1;
+                reply[^2] = 114;
+                fake.Inject(HostLinkCodec.Encode(new(HostLinkFrameType.ManagementResponse, frame.Seq, reply)));
+            }
+            return Task.CompletedTask;
+        };
+        await using var client = BuildClient(fake);
+        await client.ConnectAsync(new SerialEndpoint("COM1"), new ConnectionOptions { AutoReconnect = false }, default);
+        if (supported)
+        {
+            var result = await client.ReadManagementCapabilitiesAsync(default);
+            Assert.Equal(new[] { 0, 17, 114 }, result.Operations);
+            Assert.Equal(320, result.ChunkBytes);
+        }
+        else await Assert.ThrowsAsync<NotSupportedException>(() => client.ReadManagementCapabilitiesAsync(default));
+        Assert.Equal(supported ? 1 : 0, requests);
+    }
+
     [Fact]
     public async Task Handshake_Completes_OnHelloAck()
     {

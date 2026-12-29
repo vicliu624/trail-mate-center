@@ -1,0 +1,107 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             x:Class="TrailMateCenter.Views.GeocacheView" x:DataType="vm:GeocacheViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="24" Spacing="14" MaxWidth="980">
+            <TextBlock Text="{DynamicResource Tools.CacheTitle}" FontSize="24" FontWeight="Bold"/>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
+            <Button IsVisible="{Binding Busy}" Content="{DynamicResource Tools.Cancel}" Command="{Binding CancelCommand}"/>
+            <StackPanel IsEnabled="{Binding !Busy}" Spacing="12">
+                <WrapPanel>
+                    <Button Content="{DynamicResource Tools.RefreshRecords}" Command="{Binding RefreshCommand}" IsEnabled="{Binding !Dirty}" Margin="0,0,8,4"/>
+                    <Button Content="{DynamicResource Tools.NewCache}" Command="{Binding NewDraftCommand}" IsEnabled="{Binding !Dirty}" Margin="0,0,8,4"/>
+                    <Button Content="{DynamicResource Tools.ShowTrack}" Command="{Binding MapCommand}" IsEnabled="{Binding Located}" Margin="0,0,8,4"/>
+                    <Button Content="{DynamicResource Tools.CacheRead}" Command="{Binding ReadCommand}" IsEnabled="{Binding !Dirty}" Margin="0,0,8,4"/>
+                    <Button Content="{DynamicResource Tools.DiscardCache}" Command="{Binding DiscardCommand}" IsVisible="{Binding Dirty}" Margin="0,0,8,4"/>
+                </WrapPanel>
+                <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}" Height="132" IsEnabled="{Binding !Dirty}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding Label}"/></DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="{Binding Details}" TextWrapping="Wrap"/>
+                <StackPanel IsVisible="{Binding Loaded}" Spacing="8">
+                    <StackPanel IsEnabled="{Binding !Pending}" Spacing="8">
+                        <TextBlock Text="{DynamicResource Tools.CacheName}"/>
+                        <TextBox Text="{Binding Name}" IsReadOnly="{Binding !Editable}"/>
+                        <StackPanel IsEnabled="{Binding Editable}" Spacing="8">
+                            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="10">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource Tools.CacheLatitude}"/>
+                                    <TextBox Text="{Binding Latitude}" Watermark="−90 … 90"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{DynamicResource Tools.CacheLongitude}"/>
+                                    <TextBox Text="{Binding Longitude}" Watermark="−180 … 179.9999999"/>
+                                </StackPanel>
+                                <Button Grid.Column="2" VerticalAlignment="Bottom" Content="{DynamicResource Tools.FromMap}" Command="{Binding FromMapCommand}"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource Tools.CacheState}"/>
+                                    <ComboBox HorizontalAlignment="Stretch" SelectedIndex="{Binding State}">
+                                        <ComboBoxItem Content="{DynamicResource Tools.CacheActive}"/>
+                                        <ComboBoxItem Content="{DynamicResource Tools.CacheDisabled}"/>
+                                        <ComboBoxItem Content="{DynamicResource Tools.CacheArchived}"/>
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{DynamicResource Tools.CacheDifficulty}"/>
+                                    <ComboBox ItemsSource="{Binding Ratings}" SelectedIndex="{Binding Difficulty}" HorizontalAlignment="Stretch"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{DynamicResource Tools.CacheTerrain}"/>
+                                    <ComboBox ItemsSource="{Binding Ratings}" SelectedIndex="{Binding Terrain}" HorizontalAlignment="Stretch"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="3">
+                                    <TextBlock Text="{DynamicResource Tools.CacheSize}"/>
+                                    <ComboBox HorizontalAlignment="Stretch" SelectedIndex="{Binding Size}">
+                                        <ComboBoxItem Content="{DynamicResource Tools.CacheUnspecified}"/>
+                                        <ComboBoxItem Content="{DynamicResource Tools.CacheMicro}"/>
+                                        <ComboBoxItem Content="{DynamicResource Tools.CacheSmall}"/>
+                                        <ComboBoxItem Content="{DynamicResource Tools.CacheRegular}"/>
+                                        <ComboBoxItem Content="{DynamicResource Tools.CacheLarge}"/>
+                                        <ComboBoxItem Content="{DynamicResource Tools.CacheOther}"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Tools.CacheDescription}"/>
+                        <TextBox Text="{Binding Description}" TextWrapping="Wrap" MaxHeight="180" AcceptsReturn="True" IsReadOnly="{Binding !Editable}"/>
+                        <TextBlock Text="{DynamicResource Tools.CacheHint}"/>
+                        <TextBox Text="{Binding Hint}" TextWrapping="Wrap" MaxHeight="100" AcceptsReturn="True" IsReadOnly="{Binding !Editable}"/>
+                    </StackPanel>
+                    <CheckBox IsVisible="{Binding Editable}" Content="{DynamicResource Tools.CacheConsent}" IsChecked="{Binding Confirmed}"/>
+                    <Button Content="{DynamicResource Tools.CacheSave}" IsVisible="{Binding Editable}" IsEnabled="{Binding Confirmed}" Command="{Binding SaveCommand}"/>
+                </StackPanel>
+                <Expander Header="{DynamicResource Tools.PublishTitle}" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="{DynamicResource Tools.PublishRequirements}" TextWrapping="Wrap"/>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <Button Content="{DynamicResource Tools.FindDirectories}" Command="{Binding FindDirectoriesCommand}"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding Directories}" SelectedItem="{Binding Directory}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="2" Content="{DynamicResource Tools.PrepareCache}" Command="{Binding PrepareCacheCommand}" IsEnabled="{Binding !Dirty}"/>
+                        </Grid>
+                        <StackPanel IsVisible="{Binding Prepared}" Spacing="8">
+                            <TextBlock Text="{Binding ReviewText}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{DynamicResource Tools.PublishRisk}" TextWrapping="Wrap" Foreground="{DynamicResource AccentWarn}"/>
+                            <CheckBox Content="{DynamicResource Tools.PublishConsent}" IsChecked="{Binding PublishConsent}"/>
+                            <Button Content="{DynamicResource Tools.PublishCache}" Command="{Binding PublishCacheCommand}" IsEnabled="{Binding PublishConsent}"/>
+                        </StackPanel>
+                        <Button Content="{DynamicResource Tools.QueryCache}" Command="{Binding CheckCacheJobCommand}"/>
+                        <TextBlock Text="{Binding JobText}" TextWrapping="Wrap"/>
+                        <StackPanel IsVisible="{Binding CanStop}" Spacing="8">
+                            <CheckBox Content="{DynamicResource Tools.StopConsent}" IsChecked="{Binding StopConsent}"/>
+                            <Button Content="{DynamicResource Tools.StopCacheJob}" Command="{Binding StopCacheJobCommand}" IsEnabled="{Binding StopConsent}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TrailMateCenter.ViewModels"
+             xmlns:views="using:TrailMateCenter.Views"
+             x:Class="TrailMateCenter.Views.OutdoorView" x:DataType="vm:OutdoorViewModel">
+    <ScrollViewer>
+        <StackPanel MaxWidth="980" Spacing="16" Margin="24">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{DynamicResource Tools.Outdoor}" FontSize="24" FontWeight="Bold"/>
+                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" IsVisible="{Binding Busy}"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="{DynamicResource Tools.Cancel}" IsVisible="{Binding Busy}" Command="{Binding CancelCommand}"/>
+            </Grid>
+            <Border Classes="panel" Padding="16" IsEnabled="{Binding !Busy}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{DynamicResource Tools.DeviceRecords}" FontSize="18" FontWeight="Bold"/>
+                        <Button Grid.Column="1" Content="{DynamicResource Tools.RefreshRecords}" Command="{Binding RefreshCommand}"/>
+                    </Grid>
+                    <ListBox ItemsSource="{Binding Catalog}" SelectedItem="{Binding Selected}" Height="160">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:CompileBindings="False"><TextBlock Text="{Binding Label}"/></DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <WrapPanel>
+                        <Button Margin="0,0,8,6" Content="{DynamicResource Tools.DownloadTrack}" Command="{Binding DownloadCommand}" IsEnabled="{Binding CanDownload}"/>
+                        <Button Margin="0,0,8,6" Content="{DynamicResource Tools.ShowTrack}" Command="{Binding ShowTrackCommand}" IsEnabled="{Binding CanMap}"/>
+                        <Button Margin="0,0,8,6" Content="{DynamicResource Tools.SaveOriginal}" Click="SaveOriginal" IsEnabled="{Binding CanSave}"/>
+                        <Button Margin="0,0,8,6" Content="{DynamicResource Tools.ReleaseTrack}" Command="{Binding ReleaseCommand}" IsVisible="{Binding ReleasePending}"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+            <views:RouteStudioView/>
+            <Border Classes="panel" Padding="16" IsEnabled="{Binding !Busy}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="{DynamicResource Tools.RouteHeading}" FontSize="18" FontWeight="Bold"/>
+                    <Expander Header="{DynamicResource Tools.PackageTitle}" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="{DynamicResource Tools.PackageHelp}" TextWrapping="Wrap"/>
+                            <WrapPanel>
+                                <Button Content="{DynamicResource Tools.PackageOpen}" Click="ChoosePackage" Margin="0,0,8,4"/>
+                                <Button Content="{DynamicResource Tools.PackageStatus}" Command="{Binding CheckPackageCommand}"/>
+                            </WrapPanel>
+                            <StackPanel Spacing="8" IsVisible="{Binding HasPackage}">
+                                <TextBlock Text="{Binding PackageInfo}" TextWrapping="Wrap"/>
+                                <ItemsControl ItemsSource="{Binding Resources}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:CompileBindings="False">
+                                            <Grid ColumnDefinitions="*,140,100,90" ColumnSpacing="6">
+                                                <TextBlock Text="{Binding Id}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding MediaType}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Length}"/>
+                                                <TextBlock Grid.Column="3" Text="{DynamicResource Tools.PackageAbsent}" IsVisible="{Binding !Included}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Content="{DynamicResource Tools.ShowTrack}" Command="{Binding PreviewPackageCommand}"/>
+                                <CheckBox Content="{DynamicResource Tools.PackageConsent}" IsChecked="{Binding ConfirmPackage}"/>
+                                <Button Content="{DynamicResource Tools.PackageInstall}" IsEnabled="{Binding ConfirmPackage}" Command="{Binding InstallPackageCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+                    <TextBlock Text="{DynamicResource Tools.RouteHelp}" TextWrapping="Wrap"/>
+                    <WrapPanel>
+                        <Button Content="{DynamicResource Tools.ChooseRoute}" Click="ChooseRoute" Margin="0,0,8,6"/>
+                        <Button Content="{DynamicResource Tools.CheckRoute}" Command="{Binding CheckCommand}" Margin="0,0,8,6"/>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding CandidateName}" TextWrapping="Wrap"/>
+                    <StackPanel IsVisible="{Binding HasCandidate}" Spacing="8">
+                        <CheckBox Content="{DynamicResource Tools.AllowRoute}" IsChecked="{Binding ConfirmInstall}"/>
+                        <Button Content="{DynamicResource Tools.InstallRoute}" Command="{Binding InstallCommand}" IsEnabled="{Binding ConfirmInstall}"/>
+                    </StackPanel>
+                    <Expander Header="{DynamicResource Tools.PausedUpload}" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                            <CheckBox Content="{DynamicResource Tools.AllowDiscard}" IsChecked="{Binding ConfirmDiscard}"/>
+                            <Button Content="{DynamicResource Tools.DiscardUpload}" Command="{Binding DiscardCommand}" IsEnabled="{Binding ConfirmDiscard}"/>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

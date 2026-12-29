@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:TrailMateCenter.Views"
+        xmlns:mapsui="using:Mapsui.UI.Avalonia"
+        x:Class="TrailMateCenter.Views.RouteMapWindow"
+        Title="{DynamicResource Tools.EditMap}" WindowStartupLocation="CenterOwner"
+        Width="1040" Height="740" MinWidth="760" MinHeight="560">
+    <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock x:Name="Heading" FontSize="20" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="Stats" Grid.Column="1" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+        </Grid>
+        <WrapPanel Grid.Row="1">
+            <ToggleButton x:Name="DrawMode" IsChecked="True" Content="{DynamicResource Tools.DrawMode}" Click="SetMode" Margin="0,0,8,4"/>
+            <Button Tag="segment" x:Name="NewLine" Content="{DynamicResource Tools.NewSegment}" Click="Edit" Margin="0,0,8,4"/>
+            <Button Tag="split" x:Name="SplitLine" Content="{DynamicResource Tools.Split}" Click="Edit" Margin="0,0,8,4"/>
+            <Button Tag="join" x:Name="JoinLine" Content="{DynamicResource Tools.Join}" Click="Edit" Margin="0,0,8,4"/>
+            <Button Tag="reverse" x:Name="ReverseLine" Content="{DynamicResource Tools.Reverse}" Click="Edit" Margin="0,0,8,4"/>
+            <Button Tag="delete" x:Name="DeletePoint" Content="{DynamicResource Tools.DeletePoint}" Click="Edit" Margin="0,0,8,4"/>
+            <Button Tag="undo" x:Name="UndoEdit" Content="{DynamicResource Tools.Undo}" Click="Edit" Margin="0,0,8,4"/>
+            <Button Tag="redo" x:Name="RedoEdit" Content="{DynamicResource Tools.Redo}" Click="Edit" Margin="0,0,8,4"/>
+        </WrapPanel>
+        <Border Grid.Row="2" CornerRadius="6" ClipToBounds="True" BorderThickness="1" BorderBrush="{DynamicResource PanelBorder}">
+            <Grid>
+                <mapsui:MapControl x:Name="Surface"/>
+                <views:RouteOverlay x:Name="Editor" ClipToBounds="True"/>
+                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" Spacing="6">
+                    <Button Tag="in" Content="+" Click="Zoom" FontSize="20" HorizontalAlignment="Stretch"/>
+                    <Button Tag="out" Content="−" Click="Zoom" FontSize="20" HorizontalAlignment="Stretch"/>
+                    <Button Tag="fit" Content="{DynamicResource Tools.Fit}" Click="Zoom"/>
+                </StackPanel>
+                <Border Background="#D4112333" Padding="9,5" CornerRadius="4" Margin="10"
+                        HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock x:Name="PointCaption" FontSize="12" Foreground="#70EBD6"/>
+                        <TextBlock x:Name="CoordinateText" FontSize="12" Foreground="White"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+        <TextBlock x:Name="Help" Grid.Row="3" TextWrapping="Wrap"/>
+        <Grid Grid.Row="4" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextDim}" Text="{DynamicResource Tools.SketchNote}" TextWrapping="Wrap"/>
+            <Button Grid.Column="1" Content="{DynamicResource Tools.Cancel}" Click="Cancel"/>
+            <Button Grid.Column="2" x:Name="ApplyChanges" Classes="primary" Content="{DynamicResource Tools.ApplySketch}" Click="Apply"/>
+        </Grid>
+    </Grid>
+</Window>
