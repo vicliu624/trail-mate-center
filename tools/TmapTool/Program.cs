@@ -9,6 +9,50 @@ using var cancel = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
 try
 {
+    if (args.Length == 4 && args[0] == "repack")
+    {
+        if (!Enum.TryParse<TmapRasterStorage>(args[3], true, out var mode) || !Enum.IsDefined(mode))
+            throw new ArgumentException("Storage must be Raw or Lz4.");
+        Console.WriteLine(JsonSerializer.Serialize(new { package = TmapRasterRepacker.Convert(args[1], args[2], mode, token: cancel.Token) }, json));
+        return 0;
+    }
+    if (args.Length == 2 && args[0] == "normalize-style-names")
+    {
+        Console.WriteLine(JsonSerializer.Serialize(TmapStyleExporter.NormalizeNames(args[1], cancel.Token), json));
+        return 0;
+    }
+    if (args.Length is 3 or 4 && args[0] == "publish-styles")
+    {
+        var archiveProduction = args.Length == 4 && args[3] == "--archive-production";
+        var source = Path.GetFullPath(args[1]); var root = TmapLayout.Root(args[2]);
+        if (args.Length == 4 && (!archiveProduction || !Path.GetDirectoryName(source)!.Equals(root, StringComparison.OrdinalIgnoreCase)))
+            throw new ArgumentException("Archival requires an intermediate directly inside this SD output's tmap root.");
+        var outputs = await TmapStyleExporter.ExportAsync(source, args[2], cancel.Token);
+        if (archiveProduction)
+        {
+            var archive = TmapLayout.NewProductionDirectory("retired-intermediate"); Directory.CreateDirectory(archive);
+            var reports = Directory.EnumerateFiles(root, Path.GetFileNameWithoutExtension(source) + "-osm-*")
+                .Where(path => Path.GetExtension(path) is ".json" or ".png")
+                .Concat(new[] { source, source + ".font-resources.json" }).Where(File.Exists).ToArray();
+            foreach (var report in reports) File.Move(report, Path.Combine(archive, Path.GetFileName(report)));
+        }
+        Console.WriteLine(JsonSerializer.Serialize(outputs, json));
+        return 0;
+    }
+    if (args.Length == 2 && args[0] == "dem-pyramid")
+    {
+        var plan = JsonSerializer.Deserialize<TmapDemPyramidPlan>(File.ReadAllText(args[1]), json)
+            ?? throw new ArgumentException("Missing DEM pyramid plan.");
+        Console.WriteLine(JsonSerializer.Serialize(new { package = await new TmapDemPyramidService().ExportAsync(plan, cancel.Token) }, json));
+        return 0;
+    }
+    if (args.Length == 2 && args[0] == "map")
+    {
+        var plan = JsonSerializer.Deserialize<TmapUnifiedExportPlan>(File.ReadAllText(args[1]), json)
+            ?? throw new ArgumentException("Missing unified map production plan.");
+        Console.WriteLine(JsonSerializer.Serialize(new { package = await new TmapUnifiedExportService().ExportAsync(plan, cancel.Token, rasterProgress: new ConsoleProgress()) }, json));
+        return 0;
+    }
     if (args.Length == 2 && args[0] == "regional-overview")
     {
         var plan = JsonSerializer.Deserialize<RegionalOverviewPlan>(File.ReadAllText(args[1]), json)
@@ -89,7 +133,7 @@ try
     }
     if (args.Length == 4 && args[0] == "china-osm")
     {
-        Console.WriteLine(JsonSerializer.Serialize(OsmWorldOverview.BuildChina(args[1], args[2], args[3], cancel.Token), json)); return 0;
+        Console.WriteLine(JsonSerializer.Serialize(OsmWorldOverview.BuildChina(args[1], TmapLayout.StylePath(args[2], "china", "osm", 8, 12), args[3], cancel.Token), json)); return 0;
     }
     if (args.Length == 2 && args[0] == "china-plan")
     {
@@ -103,7 +147,7 @@ try
     }
     if (args.Length == 3 && args[0] == "world-osm")
     {
-        Console.WriteLine(JsonSerializer.Serialize(OsmWorldOverview.Build(args[1], args[2], cancel.Token), json));
+        Console.WriteLine(JsonSerializer.Serialize(OsmWorldOverview.Build(args[1], TmapLayout.StylePath(args[2], "world", "osm", 0, 7), cancel.Token), json));
         return 0;
     }
     if (args.Length == 3 && args[0] == "world")
@@ -143,7 +187,10 @@ try
     if (args.Length == 2 && args[0] == "verify")
     {
         using var reader = new TmapReader(args[1]); reader.ValidateAllPages(cancel.Token);
-        Console.WriteLine(JsonSerializer.Serialize(new { valid = true, reader.Capabilities, reader.ZoomMask, reader.PoiCount, reader.PageReads }, json)); return 0;
+        using var headerFile = File.OpenRead(args[1]);
+        var header = new byte[12]; headerFile.ReadExactly(header);
+        var outdoorPages = TmapFormat.U16(header, 8) == 2 ? TmapOutdoorPreviewReader.ValidateAllPages(args[1], cancel.Token) : 0;
+        Console.WriteLine(JsonSerializer.Serialize(new { valid = true, reader.Capabilities, reader.ZoomMask, reader.PoiCount, reader.PageReads, outdoorPages }, json)); return 0;
     }
     if (args.Length >= 3 && args[0] == "search")
     {
@@ -160,7 +207,7 @@ try
         TmapPackExporter.ImportRasterDirectory(builder, args[1], cancel.Token);
         Console.WriteLine(JsonSerializer.Serialize(builder.Complete(args[2], plan.Area, options), json)); return 0;
     }
-    Console.Error.WriteLine("TMAP: region plan.json | regional-overview plan.json | navigation plan.json | world-osm source.mbtiles output.tmap | build plan.json | batch plans.json output-folder | verify file.tmap | search file.tmap text [Exact|Prefix|Substring] | register file.tmap | fast-labels-upgrade file.tmap | fast-labels-install prepared.tmap destination.tmap | import-rasters maps-folder file.tmap metadata.json");
+    Console.Error.WriteLine("TMAP: map plan.json | dem-pyramid plan.json | region plan.json | regional-overview plan.json | navigation plan.json | world-osm source.mbtiles SD-root | china-osm source.mbtiles SD-root coverage-folder | build plan.json | batch plans.json SD-root | verify file.tmap | search file.tmap text [Exact|Prefix|Substring] | register file.tmap | fast-labels-upgrade file.tmap | fast-labels-install prepared.tmap destination.tmap | import-rasters maps-folder file.tmap metadata.json");
     return 2;
 }
 catch (OperationCanceledException) { Console.Error.WriteLine("Canceled; unpublished output was discarded."); return 130; }

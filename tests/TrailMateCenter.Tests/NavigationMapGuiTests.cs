@@ -114,8 +114,8 @@ public sealed class NavigationMapGuiTests
         using var fixture = new Inputs();
         var vm = fixture.Create(async (plan, _, _) =>
         {
-            Directory.CreateDirectory(plan.OutputDirectory);
-            var path = Path.Combine(plan.OutputDirectory, "navigation.tmap");
+            var path = TrailMateCenter.Maps.Tmap.TmapLayout.NavigationPath(plan.OutputDirectory, plan.PackageName);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             await File.WriteAllBytesAsync(path, TmapOutdoorPreviewTests.Fixture());
             return path;
         });
@@ -123,9 +123,24 @@ public sealed class NavigationMapGuiTests
         Assert.True(vm.HasResult && vm.HasPreview);
         Assert.False(vm.HasError);
         Assert.Equal(2, vm.Preview!.Roads.Count);
+        Assert.Equal(TrailMateCenter.Maps.Tmap.TmapLayout.NavigationPath(vm.OutputRoot, vm.PackName), vm.ResultPath);
         Assert.False(vm.CanCreate);
         vm.PackName = "another-map";
         Assert.True(vm.CanCreate);
+    }
+
+    [AvaloniaFact]
+    public void ExistingSdRootIsReusedAndPreviewIsTheFinalFilePath()
+    {
+        using var fixture = new Inputs();
+        var vm = fixture.Create((_, _, _) => Task.FromResult("unused"));
+        Directory.CreateDirectory(vm.OutputRoot);
+        File.WriteAllText(Path.Combine(vm.OutputRoot, "keep.txt"), "existing SD files");
+        vm.PackName = "london";
+        Assert.True(vm.CanCreate);
+        Assert.Equal(Path.Combine(vm.OutputRoot, "maps", "navigation", "london-navigation.tmap"), vm.OutputPreview);
+        Assert.Equal(vm.OutputRoot, vm.BuildPlan().OutputDirectory);
+        Assert.Equal("london", vm.BuildPlan().PackageName);
     }
 
     [AvaloniaFact]

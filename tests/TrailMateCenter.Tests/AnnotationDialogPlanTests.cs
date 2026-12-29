@@ -1,5 +1,6 @@
 using System.Reflection;
 using TrailMateCenter.Maps;
+using TrailMateCenter.Maps.Tmap;
 using TrailMateCenter.Storage;
 using TrailMateCenter.ViewModels;
 
@@ -7,6 +8,24 @@ namespace TrailMateCenter.Tests;
 
 public sealed class AnnotationDialogPlanTests
 {
+    [Fact]
+    public void MapBuilderKeepsGeometryPolicyWhenSwitchingBetweenTmapAndPng()
+    {
+        var builder = new MapPackBuilderViewModel(new MapViewModel());
+        Assert.Equal(TmapRasterStorage.Raw, builder.BuildPlan().Tmap!.RasterStorage);
+        builder.StrictGeometry = true;
+        builder.TmapRasterStorageIndex = (int)TmapRasterStorage.Lz4;
+        builder.ExportTmap = false;
+        var png = builder.BuildPlan();
+        Assert.Null(png.Tmap);
+        Assert.True(png.StrictGeometry);
+
+        builder.ExportTmap = true;
+        var tmap = builder.BuildPlan();
+        Assert.Equal(TmapRasterStorage.Lz4, tmap.Tmap!.RasterStorage);
+        Assert.True(tmap.StrictGeometry);
+    }
+
     [Fact]
     public void MapBuilderAndCacheDialogPassTheSamePolicyThroughRegionPersistence()
     {

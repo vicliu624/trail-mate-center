@@ -4,6 +4,7 @@ using Avalonia.Platform.Storage;
 using System.ComponentModel;
 using System.Diagnostics;
 using TrailMateCenter.Localization;
+using TrailMateCenter.Maps.Tmap;
 using TrailMateCenter.ViewModels;
 
 namespace TrailMateCenter.Views;
@@ -80,7 +81,7 @@ public partial class NavigationMapBuilderDialog : Window
     {
         var path = ViewModel?.ResultPath;
         if (path is null || !File.Exists(path)) return;
-        try { Process.Start(new ProcessStartInfo(new Uri(Path.GetDirectoryName(path)!).AbsoluteUri) { UseShellExecute = true }); }
+        try { Process.Start(new ProcessStartInfo(new Uri(TmapLayout.FontRootForPackage(path)).AbsoluteUri) { UseShellExecute = true }); }
         catch (Exception error) { ViewModel!.ErrorDetails = error.Message; }
     }
 }

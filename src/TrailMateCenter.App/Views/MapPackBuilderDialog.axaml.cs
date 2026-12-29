@@ -31,7 +31,8 @@ public partial class MapPackBuilderDialog : Window
     {
         if (ViewModel is not { } source || source.IsBusy) return;
         var vm = new NavigationMapBuilderViewModel(source.PbfPath, source.OutputDirectory,
-            new TrailMateCenter.Maps.GeoBounds(source.West, source.South, source.East, source.North));
+            new TrailMateCenter.Maps.GeoBounds(source.West, source.South, source.East, source.North))
+        { BasemapPlan = source.BuildPlan(), PackName = source.BuildPlan().Name };
         await new NavigationMapBuilderDialog(vm).ShowDialog(this);
     }
 
@@ -167,14 +168,16 @@ public partial class MapPackBuilderDialog : Window
             ViewModel.StatusText = result.Success
                 ? $"{Loc.Format("Ui.MapPack.Status.ExportComplete", result.TargetMapRoot)} {_ownerViewModel.OfflineCacheExportStatusText}"
                 : Loc.Format("Ui.MapPack.Status.ExportFailed", result.ErrorMessage ?? Loc.GetString("Ui.MapPack.Unknown"));
-            if (result.Success && result.TargetMapRoot is { } mapsRoot &&
-                File.Exists(Path.Combine(mapsRoot, "source-geometry-report.json")))
+            var reportPath = plan.Tmap is null
+                ? Path.Combine(result.TargetMapRoot, "source-geometry-report.json")
+                : result.GeometryReportPath;
+            if (result.Success && File.Exists(reportPath))
             {
-                using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(mapsRoot, "source-geometry-report.json")));
-                var repaired = report.RootElement.GetProperty("repaired_relations").GetInt32();
-                var omitted = report.RootElement.GetProperty("omitted_elements").GetInt32();
+                using var report = JsonDocument.Parse(await File.ReadAllTextAsync(reportPath));
+                var repaired = report.RootElement.GetProperty(plan.Tmap is null ? "repaired_relations" : "RepairCount").GetInt32();
+                var omitted = report.RootElement.GetProperty(plan.Tmap is null ? "omitted_elements" : "SourceIssueCount").GetInt32();
                 if (repaired > 0 || omitted > 0)
-                    ViewModel.StatusText += " " + Loc.Format("Ui.MapPack.Status.GeometryWarnings", repaired, omitted);
+                    ViewModel.StatusText += " " + Loc.Format("Ui.MapPack.Status.GeometryWarnings", repaired, omitted, reportPath);
             }
         }
         catch (OperationCanceledException)

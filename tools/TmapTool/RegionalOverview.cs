@@ -4,7 +4,7 @@ using System.Text.Json;
 
 internal sealed record RegionalOverviewPlan(string Name, string CountryCode, string PackageKey,
     string CoverageDirectory, string[] PolygonFiles, string VersatilesExecutable,
-    string SourceExtractPath, string OutputPath);
+    string SourceExtractPath, string OutputDirectory, string FileName = "great-britain.tmap");
 
 internal static class RegionalOverview
 {
@@ -38,7 +38,8 @@ internal static class RegionalOverview
             }
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
         }
-        var result = OsmWorldOverview.BuildCountry(plan.SourceExtractPath, plan.OutputPath, coverage,
+        var output = TrailMateCenter.Maps.Tmap.TmapLayout.StylePath(plan.OutputDirectory, plan.FileName, "osm", 8, 12);
+        var result = OsmWorldOverview.BuildCountry(plan.SourceExtractPath, output, coverage,
             plan.Name, plan.CountryCode, plan.PackageKey, token);
         await using var source = File.OpenRead(plan.SourceExtractPath);
         var provenance = new
@@ -49,7 +50,9 @@ internal static class RegionalOverview
             sourceExtractSha256 = Convert.ToHexString(await SHA256.HashDataAsync(source, token)).ToLowerInvariant(),
             result
         };
-        await File.WriteAllTextAsync(plan.OutputPath + ".production.json", JsonSerializer.Serialize(provenance,
+        var evidence = TrailMateCenter.Maps.Tmap.TmapLayout.NewProductionDirectory("overview");
+        Directory.CreateDirectory(evidence);
+        await File.WriteAllTextAsync(Path.Combine(evidence, "production.json"), JsonSerializer.Serialize(provenance,
             new JsonSerializerOptions { WriteIndented = true }), token);
         return result;
     }

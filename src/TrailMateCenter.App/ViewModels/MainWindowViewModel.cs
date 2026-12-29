@@ -1909,7 +1909,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase
             }, token).GetAwaiter().GetResult();
         return OfflineCacheRegionExportResult.Ok(TrailMateCenter.Maps.Tmap.TmapLayout.Root(plan.OutputDirectory), result.TileCount, result.TileCount, result.TileCount, 0, 0,
             new PoiExportResult { Success = true, PoiRoot = result.FilePath, SourcePoiCount = result.PoiCount },
-            new PlaceSearchPackExportResult { Success = true, PlaceRoot = result.FilePath, PlaceCount = result.PoiCount, NameRowsWritten = result.NameCount });
+            new PlaceSearchPackExportResult { Success = true, PlaceRoot = result.FilePath, PlaceCount = result.PoiCount, NameRowsWritten = result.NameCount }) with
+        {
+            GeometryReportPath = result.GeometryReportPath
+        };
     }
 
     private static OfflineCacheRegionExportResult ExportLocalMapPack(
@@ -3346,6 +3349,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
         string? PlaceSearchErrorMessage,
         string? ErrorMessage)
     {
+        public string? GeometryReportPath { get; init; }
         public long MissingSourceTiles => Math.Max(0, ExpectedTiles - SourceTiles);
 
         public static OfflineCacheRegionExportResult Ok(

@@ -82,8 +82,9 @@ public sealed partial class MapPackBuilderViewModel : ObservableObject
     [ObservableProperty]
     private string _packName = T("Ui.MapPack.DefaultPackName");
 
-    [ObservableProperty] private bool _exportTmap;
+    [ObservableProperty] private bool _exportTmap = true;
     [ObservableProperty] private bool _strictGeometry;
+    [ObservableProperty] private int _tmapRasterStorageIndex;
     [ObservableProperty] private string _tmapFileName = "map.tmap";
     [ObservableProperty] private string _tmapPackageKey = "";
     [ObservableProperty] private string _tmapCountryCode = "";
@@ -285,6 +286,7 @@ public sealed partial class MapPackBuilderViewModel : ObservableObject
             Tmap = ExportTmap ? new TrailMateCenter.Maps.Tmap.TmapOptions
             {
                 FileName = TmapFileName.Trim(),
+                RasterStorage = (TrailMateCenter.Maps.Tmap.TmapRasterStorage)TmapRasterStorageIndex,
                 PackageKey = TmapPackageKey.Trim(),
                 CountryCode = TmapCountryCode.Trim(),
                 AdminCode = TmapAdminCode.Trim(),
@@ -587,13 +589,13 @@ public sealed partial class MapPackBuilderViewModel : ObservableObject
 
     private void UpdateEstimate()
     {
-        var estimate = _estimator.Estimate(BuildPlan());
         if (ExportTmap)
         {
             var count = ExportEstimator.CountTiles(CurrentBounds, MinimumZoom, MaximumZoom) * ((IncludeOsm ? 1L : 0) + (IncludeTerrain ? 1L : 0) + (IncludeSatellite ? 1L : 0));
             EstimateText = F("Ui.MapPack.TmapEstimate", count, ExportEstimator.FormatBytes(checked(count * 131072L)));
             return;
         }
+        var estimate = _estimator.Estimate(BuildPlan());
         EstimateText = string.Join(
             Environment.NewLine,
             estimate.Layers.Select(l => F("Ui.MapPack.Estimate.Layer", l.Name, l.TileCount, ExportEstimator.FormatBytes(l.EstimatedBytes)))

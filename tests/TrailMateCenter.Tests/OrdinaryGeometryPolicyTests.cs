@@ -72,9 +72,11 @@ public sealed class OrdinaryGeometryPolicyTests : IDisposable
             Annotations = new MapAnnotationOptions(),
             Tmap = new TmapOptions { PackageKey = "test:geometry-policy", GenerateFontPacks = false },
         };
-        await new TmapPackExporter().ExportAsync(plan);
-        var reports = Directory.GetFiles(TmapLayout.Root(_root), "*.source-geometry.json");
-        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Assert.Single(reports)));
+        var result = await new TmapPackExporter().ExportAsync(plan);
+        var reports = Directory.GetFiles(result.ProductionDirectory, "*.source-geometry.json");
+        Assert.Equal(Assert.Single(reports), result.GeometryReportPath);
+        Assert.Empty(Directory.GetFiles(_root, "*.source-geometry.json", SearchOption.AllDirectories));
+        using var report = JsonDocument.Parse(await File.ReadAllTextAsync(result.GeometryReportPath!));
         Assert.False(report.RootElement.GetProperty("StrictGeometry").GetBoolean());
         Assert.Equal(1, report.RootElement.GetProperty("RepairCount").GetInt32());
         Assert.Equal(6730991, report.RootElement.GetProperty("Repairs")[0].GetProperty("RelationId").GetInt64());

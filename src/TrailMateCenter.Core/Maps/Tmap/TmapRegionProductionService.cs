@@ -18,6 +18,7 @@ public sealed record TmapRegionProductionPlan
     public int Landmarks { get; init; } = 4;
     public bool ClipContoursToRegion { get; init; } = true;
     public bool ExcludeConditionalFeatures { get; init; }
+    public int DemLodMaximumZoom { get; init; } = 18;
 }
 
 /// <summary>Center-owned regional PBF preparation, multi-tile numeric DEM and SDK export.</summary>
@@ -36,12 +37,15 @@ public sealed class TmapRegionProductionService
             bounds.West >= bounds.East || bounds.South >= bounds.North || string.IsNullOrWhiteSpace(plan.ElevationCacheDirectory))
             throw new ArgumentException("Explicit WGS84 regional bounds and elevation cache are required.");
         var output = Path.GetFullPath(plan.OutputDirectory);
-        if (Directory.Exists(output) || File.Exists(output))
-            throw new IOException("Regional destination already exists; select a new destination.");
-        var parent = Path.GetDirectoryName(output)!;
+        var packageName = string.IsNullOrWhiteSpace(plan.Area.Name) ? Path.GetFileNameWithoutExtension(plan.PbfPath) : plan.Area.Name;
+        var destination = TmapLayout.NavigationPath(output, packageName);
+        if (File.Exists(destination) || Directory.Exists(destination)) throw new IOException("Regional map already exists; choose another map name.");
+        var production = TmapLayout.NewProductionDirectory("region");
+        var parent = Path.GetDirectoryName(production)!;
         Directory.CreateDirectory(parent);
-        var staging = Path.Combine(parent, ".region-" + Guid.NewGuid().ToString("N"));
+        var staging = production;
         Directory.CreateDirectory(staging);
+        var completed = false;
         try
         {
             var settings = Path.Combine(staging, "production-plan.json");
@@ -77,20 +81,22 @@ public sealed class TmapRegionProductionService
                 OutdoorDocumentPath = Path.Combine(staging, "terrain.json"),
                 PythonExecutable = plan.PythonExecutable,
                 ToolsDirectory = plan.SdkToolsDirectory,
-                OutputDirectory = Path.Combine(staging, "outdoor"),
+                OutputDirectory = output,
+                PackageName = packageName,
                 TravelMode = "foot",
                 PageBytes = 4096,
                 Landmarks = plan.Landmarks,
+                DemLodMaximumZoom = plan.DemLodMaximumZoom,
                 TopologyEpoch = "center-region-" + Path.GetFileName(output),
                 RuntimeConditions = !plan.ExcludeConditionalFeatures
             }, token);
-            // Release all producer handles before publishing the complete regional directory.
-            Directory.Move(staging, output);
-            return Path.Combine(output, "outdoor", Path.GetFileName(result));
+            // Source/provenance remain in Center's production directory, not on the SD tree.
+            completed = true;
+            return result;
         }
         finally
         {
-            if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+            if (!completed && Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
         }
     }
 }
